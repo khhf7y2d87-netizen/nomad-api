@@ -161,8 +161,9 @@ paths:
         au visiteur la présentation du bien, par e-mail s’il a donné une adresse et par WhatsApp s’il a
         donné un téléphone, et prévient l’agent.
 
-        Limite : 10 demandes par heure, par adresse IP et par bien. Des demandes en rafale font bloquer
-        la connexion sur le site de l’agence (`429`, puis `403`), jusqu’à son déblocage par Nomad.
+        Limites : 10 demandes par heure, par adresse IP et par bien ; et 10 demandes par minute sur le
+        site d’une agence, toutes connexions confondues (`429`, en-tête `Retry-After: 60`). Une connexion
+        qui a envoyé 3 demandes ou plus dans une rafale est bloquée (`403`), jusqu’à son déblocage par Nomad.
       security: []
       requestBody:
         required: true
@@ -210,7 +211,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Erreur" }
         "429":
-          description: Trop de demandes de contact depuis cette connexion. `retryAfter` est absent quand la connexion vient d’être bloquée.
+          description: Trop de demandes de contact. `retryAfter` (secondes) accompagne la limite par heure ; la limite par minute du site de l’agence répond avec l’en-tête `Retry-After`.
           content:
             application/json:
               schema:
@@ -741,7 +742,7 @@ components:
             properties:
               data: { $ref: "#/components/schemas/Fiche" }
     Refus:
-      description: JSON invalide, champ manquant, valeur refusée, doublon, ou fiche liée absente de l’agence. Le message nomme le champ ou la règle. Une valeur que la base refuse (un prix à virgule) donne un message technique.
+      description: JSON invalide, champ manquant, valeur refusée, doublon, ou fiche liée absente de l’agence. Le message nomme le champ ou la règle.
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Erreur" }
@@ -906,8 +907,8 @@ components:
           type: [string, "null"]
           enum: [fast, medium, slow, null]
           description: "Durée de commercialisation estimée : rapide, 2 à 6 mois, longue."
-        outdoor_space: { type: array, items: {}, description: "Extérieurs du bien (balcon, terrasse, jardin). Liste vide pour l’instant." }
-        outdoor_space_description: { type: array, items: {}, description: "Détail des extérieurs. Liste vide pour l’instant." }
+        outdoor_space: { type: array, items: { type: string }, description: "Extérieurs du bien : `Balcon`, `Terrasse`, `Jardin`." }
+        outdoor_space_description: { type: array, items: { $ref: "#/components/schemas/ElementDeBien" }, description: "Détail de chaque extérieur. Une ancienne fiche n’a qu’un texte libre : il sort seul dans `description`, avec `type` à `null`." }
         parkings: { type: array, items: { $ref: "#/components/schemas/ElementDeBien" } }
         cellars: { type: array, items: { $ref: "#/components/schemas/ElementDeBien" } }
         service_rooms: { type: array, items: { $ref: "#/components/schemas/ElementDeBien" } }
@@ -1027,7 +1028,7 @@ components:
       description: |
         `null` efface une valeur. Quand un minimum et un maximum sont envoyés ensemble (budget, pièces,
         surface), le minimum ne dépasse pas le maximum. À la lecture, `property_type_wanted` revient en
-        texte JSON, et `min_rooms`, `max_rooms`, `min_area`, `max_area` en texte.
+        liste de textes, et `min_rooms`, `max_rooms`, `min_area`, `max_area` en texte.
       properties:
         budget_min: { type: [number, string, "null"], description: "Nombre entier." }
         budget_max: { type: [number, string, "null"], description: "Nombre entier." }
@@ -1062,7 +1063,7 @@ components:
             gender: { type: [string, "null"], maxLength: 20, description: "`M.` ou `Mme`. La valeur n’est pas contrôlée." }
             address: { type: [string, "null"] }
             profession: { type: [string, "null"] }
-            birth_date: { type: [string, "null"], maxLength: 10, description: "`AAAA-MM-JJ`. La valeur n’est pas contrôlée." }
+            birth_date: { type: [string, "null"], maxLength: 10, description: "`AAAA-MM-JJ`. Une date qui n’existe pas dans le calendrier est refusée." }
             contact_type:
               type: string
               description: "`Particulier`, `Professionnel`, `Marchand de bien`, `Foncière` ou `Promoteur`. Une autre valeur est enregistrée telle quelle."
