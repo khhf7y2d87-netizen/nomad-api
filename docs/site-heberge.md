@@ -38,7 +38,7 @@ Il n’y a pas d’adresse d’aperçu : les fichiers ne sont visibles qu’une 
 
 | Limite | Valeur |
 |---|---|
-| Taille d’un fichier | 2 Mo prévus. En pratique, un appel d’outil ne dépasse pas 200 000 caractères, tous fichiers de l’appel compris : environ 145 Ko pour une image ou une police (envoyée en `base64`), un peu moins de 200 Ko pour un fichier texte |
+| Taille d’un fichier | 2 Mo. Un appel à `site_publier` ne dépasse pas 2 Mo non plus, tous fichiers de l’appel compris : en pratique 1,5 Mo environ pour une image ou une police (envoyée en `base64`, un tiers plus lourde), un peu moins de 2 Mo pour un fichier texte. Un site plus lourd se publie en plusieurs appels |
 | Taille du site | 20 Mo |
 | Nombre de fichiers | 200 |
 | Domaine | Un par agence |
@@ -130,7 +130,7 @@ Ne recopiez pas l’adresse d’une photo dans le HTML : relisez-la par l’API 
 
 Claude Code écrit les fichiers du site sur votre ordinateur. Vous le regardez, vous demandez des retouches, puis vous le publiez. Tout se demande en français.
 
-1. **Préparez un dossier**, par exemple `site-agence`, avec votre logo et vos photos (145 Ko au plus par image : réduisez-les avant, et publiez les gros fichiers un par un).
+1. **Préparez un dossier**, par exemple `site-agence`, avec votre logo et vos photos (1,5 Mo au plus par image : réduisez-les avant, et publiez les gros fichiers un par un).
 2. **Connectez Nomad** depuis ce dossier (voir [Serveur MCP](connecteur-mcp.md#claude-code-sans-clé)), puis lancez `claude`.
 3. **Demandez le site** :
 

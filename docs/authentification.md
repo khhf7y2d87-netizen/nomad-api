@@ -101,7 +101,7 @@ WWW-Authenticate: Bearer resource_metadata="https://mcp.nomad.immo/.well-known/o
 
 ## Qui peut donner un accès
 
-Seul un membre qui a les **droits de directeur** crée une clé ou autorise un assistant. S’il dirige plusieurs agences, l’accès est donné à l’agence affichée dans Nomad au moment où il autorise.
+Seul un membre qui a les **droits de directeur** crée une clé ou autorise un assistant. S’il dirige plusieurs agences, une clé est créée pour l’agence affichée dans Nomad, et une connexion OAuth pour l’agence nommée sur la page d’autorisation.
 
 > [!NOTE]
 > Tant qu’une agence n’a pas d’abonnement payant, tous ses membres professionnels ont les droits de directeur : chacun peut donc créer une clé ou connecter un assistant. Le jour où l’agence s’abonne, seuls les directeurs en titre gardent ces droits, et les accès créés par les autres membres cessent de fonctionner.

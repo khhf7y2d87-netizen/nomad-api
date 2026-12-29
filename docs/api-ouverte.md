@@ -73,7 +73,8 @@ Une référence inconnue, ou un bien qui n’est pas publié, renvoie `404` avec
 | `destination_habitation`, `destination_commercialite`, `destination_profession_liberale_autorisee` | Destinations du bien |
 | `commercialization_duration` | Durée de commercialisation estimée : `fast` (vente rapide), `medium` (2 à 6 mois), `slow` (vente longue), ou `null` |
 | `parkings`, `cellars`, `service_rooms`, `room_descriptions` | Listes d’éléments `{ type, surface, orientation, description }` |
-| `outdoor_space`, `outdoor_space_description` | Extérieurs du bien (balcon, terrasse, jardin). Ces deux listes reviennent vides pour l’instant : ne vous en servez pas |
+| `outdoor_space` | Extérieurs du bien, en liste de textes : `Balcon`, `Terrasse`, `Jardin` |
+| `outdoor_space_description` | Détail de chaque extérieur, en liste d’éléments `{ type, surface, orientation, description }`. Une ancienne fiche n’a qu’un texte libre : il sort seul dans `description`, avec `type` à `null` |
 | `has_renovations`, `renovations_description`, `has_lots_modification`, `has_destination_change` | Travaux et modifications |
 | `legal_energy` | Diagnostic et charges : `dpe_class`, `dpe_emission_class`, `dpe_consumption`, `dpe_emission`, `energy_expenses_min`, `energy_expenses_max`, `heating_type`, `hot_water_type`, `orientation`, `ceiling_height`, `charges_amount`, `charges_period`, `property_tax`, `is_dpe_exempt` |
 | `description` | Texte de l’annonce |
@@ -181,7 +182,9 @@ Il faut au moins `email` ou `phone`. Un champ trop long, ou qui n’est pas un t
 
 Limites : 10 demandes par heure, par adresse IP et par bien. Une demande refusée pour un champ manquant ou trop long compte aussi ; un corps JSON invalide, une agence inconnue ou un bien non publié ne comptent pas. Au-delà, la réponse est `429`, avec `retryAfter`, le nombre de secondes à attendre. Ce compteur est commun avec le formulaire du site Nomad de l’agence.
 
-Des demandes envoyées en rafale sur le site d’une agence font bloquer la connexion qui les envoie : elle reçoit `429`, puis `403`, jusqu’à ce que Nomad la débloque ([support@nomad.immo](mailto:support@nomad.immo)).
+Une seconde limite protège le site de chaque agence : au-delà de 10 demandes en une minute, toutes connexions confondues, chaque nouvelle demande est refusée jusqu’à la fin de la minute. La réponse est `429`, avec l’en-tête `Retry-After: 60` et un message qui invite à réessayer dans une minute. Un visiteur arrivé une seule fois pendant la rafale d’un autre n’est pas bloqué : il réessaie plus tard.
+
+Une connexion qui a elle-même envoyé 3 demandes ou plus dans cette minute est bloquée sur le site de l’agence : elle reçoit ensuite `403`, jusqu’à ce que Nomad la débloque ([support@nomad.immo](mailto:support@nomad.immo)).
 
 Appelez cette route depuis le navigateur du visiteur. Si vos pages l’appellent depuis votre serveur, tous vos visiteurs partagent son adresse IP, donc ses compteurs.
 
@@ -192,7 +195,7 @@ Appelez cette route depuis le navigateur du visiteur. Si vos pages l’appellent
 | `200` | Lecture ou demande de contact réussie |
 | `204` | Réponse à la requête préalable `OPTIONS` d’un navigateur |
 | `400` | Corps JSON invalide, champ trop long, message manquant, ni e-mail ni téléphone |
-| `403` | Connexion bloquée sur le site de cette agence |
+| `403` | Connexion bloquée sur le site de cette agence, après des demandes en rafale |
 | `404` | Agence introuvable, ou bien publié introuvable |
-| `429` | Trop de demandes de contact, ou plus de 10 requêtes par seconde (voir [Erreurs et limites](erreurs-et-limites.md)) |
+| `429` | Trop de demandes de contact (10 par heure pour ce bien et cette connexion, ou 10 par minute sur le site de l’agence), ou plus de 10 requêtes par seconde (voir [Erreurs et limites](erreurs-et-limites.md)) |
 | `500` | Erreur pendant le traitement. La demande peut déjà être enregistrée dans Nomad : un nouvel essai ne crée pas de doublon, il retrouve le client et la demande (`created: false`) |

@@ -135,7 +135,7 @@ Les photos se déposent dans Nomad. Publier un bien sur le site ou sur les porta
 `PATCH /properties/{id}` change les champs fournis. Trois précautions :
 
 - `spec`, `locations` et `images` se remplacent en entier. Ne renvoyez pas `images` : la liste envoyée remplacerait les photos du bien.
-- Modifier `commission` réécrit tout `price_detail`. Envoyez toujours `commission_type` avec `commission`, sinon il repasse à `percentage`. Pour un viager ou une location, dont `price_detail` porte d’autres valeurs (rente, dépôt de garantie, frais), modifiez plutôt les honoraires dans Nomad. `commission_type` envoyé seul ne change rien.
+- `commission` et `commission_type` changent les honoraires sans toucher au reste de `price_detail` (rente d’un viager, dépôt de garantie et frais d’une location). Chacun s’envoie seul : ce qui n’est pas fourni est gardé. Un objet `price_detail` envoyé en entier, lui, remplace tout le détail du prix.
 - Cette modification est réservée aux clés d’agence. Avec la connexion OAuth d’un assistant IA, elle est refusée (`403`), parce qu’un assistant crée et consulte les biens sans modifier leur fiche.
 
 ## Clients
@@ -179,7 +179,7 @@ Un client a besoin d’**un e-mail ou d’un téléphone**. Le téléphone s’�
 
 Ces champs s’envoient à plat, comme dans l’exemple, ou regroupés dans un objet `client_user`, mais pas les deux : si `client_user` est présent, les champs d’identité à plat sont ignorés. Une lecture les renvoie dans `client_user`.
 
-L’API ne compare `gender`, `birth_date` et `contact_type` à aucune liste : respectez les valeurs du tableau. Une autre valeur est le plus souvent enregistrée telle quelle. Exception : à la création d’un client qui n’a pas encore de compte Nomad, une `birth_date` qui n’est pas une date `AAAA-MM-JJ` est refusée (`400`, message technique).
+L’API ne compare `gender` et `contact_type` à aucune liste : respectez les valeurs du tableau, une autre valeur est le plus souvent enregistrée telle quelle. `birth_date`, elle, est contrôlée : une valeur qui n’est pas une date `AAAA-MM-JJ` du calendrier est refusée (`400`).
 
 **Critères de recherche**
 
@@ -196,14 +196,14 @@ L’API ne compare `gender`, `birth_date` et `contact_type` à aucune liste : re
 | `requirements` | Autres exigences, en texte de 10 000 caractères au plus |
 | `tags` | Étiquettes de la fiche client |
 
-À la lecture, `property_type_wanted` revient en texte JSON (`"[\"Appartement\",\"Maison\"]"`), à décoder, et `min_rooms`, `max_rooms`, `min_area`, `max_area` reviennent en texte (`"3"`).
+À la lecture, `property_type_wanted` revient en liste de textes (`["Appartement", "Maison"]`), comme `locations` et `tags`. `min_rooms`, `max_rooms`, `min_area` et `max_area` reviennent en texte (`"3"`).
 
 ### Modifier un client
 
 `PATCH /clients/{id}` accepte les mêmes champs, plus `status` (`active` ou `inactive`). Envoyer `null` efface une valeur, sauf `status`. Un client garde toujours un e-mail ou un téléphone.
 
-- **Ne renvoyez pas la fiche lue telle quelle.** L’objet `client_user` relu contient `id`, le compte Nomad du client, que l’API refuse : envoyez les champs à plat, ou `client_user` sans son `id`. Envoyez `property_type_wanted` en liste.
-- Le refus des doublons ne joue qu’à la création : en modification, l’API ne vérifie pas que l’e-mail ou le téléphone est libre dans l’agence.
+- **Ne renvoyez pas la fiche lue telle quelle.** L’objet `client_user` relu contient `id`, le compte Nomad du client, que l’API refuse : envoyez les champs à plat, ou `client_user` sans son `id`.
+- Comme à la création, un e-mail ou un téléphone déjà porté par un autre client de l’agence est refusé. Seul ce qui change est comparé : une fiche déjà en double reste modifiable.
 - Un minimum envoyé seul n’est pas comparé au maximum déjà enregistré.
 
 ## Critères de recherche
