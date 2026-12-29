@@ -15,11 +15,17 @@ Il y a trois portes d’entrée, chacune avec son usage. L’API ouverte ne mont
   </picture>
 </p>
 
-| | Pour quoi faire | Authentification | Adresse |
-|---|---|---|---|
-| **[API ouverte](docs/api-ouverte.md)** | Afficher les annonces et l’équipe sur un site, recevoir les demandes de contact | Aucune | `https://nomad.immo/api/agencies/{agence}/site/v1` |
-| **[API de gestion](docs/api-gestion.md)** | Lire, créer et modifier les biens, les clients, les demandes et leurs événements depuis un script | Clé d’agence `nomad_ag_…` | `https://nomad.immo/api/agency/v1` |
-| **[Serveur MCP](docs/connecteur-mcp.md)** | Confier à un assistant IA le secrétariat de l’agence, en langage courant | OAuth 2.1 ou clé d’agence | `https://mcp.nomad.immo` |
+| | Pour quoi faire | Authentification |
+|---|---|---|
+| **[API ouverte](docs/api-ouverte.md)** | Afficher les annonces et l’équipe sur un site, recevoir les demandes de contact | Aucune |
+| **[API de gestion](docs/api-gestion.md)** | Lire, créer et modifier les biens, les clients, les demandes et leurs événements depuis un script | Clé d’agence `nomad_ag_…` |
+| **[Serveur MCP](docs/connecteur-mcp.md)** | Confier à un assistant IA le secrétariat de l’agence, en langage courant | OAuth 2.1 ou clé d’agence |
+
+```text
+API ouverte      https://nomad.immo/api/agencies/{agence}/site/v1
+API de gestion   https://nomad.immo/api/agency/v1
+Serveur MCP      https://mcp.nomad.immo
+```
 
 ## Sommaire
 
@@ -135,7 +141,7 @@ Une **demande** relie un **bien** à un **client** : c’est un bien présenté 
 - **Aucune fiche ne se supprime.** Il n’y a aucune route `DELETE` et aucun outil de suppression pour un bien, un client, une demande ou un événement. Seuls les fichiers du site hébergé peuvent être remplacés ou retirés.
 - **Tout est attribué au compte qui a donné l’accès.** Ce qu’une clé ou un assistant crée appartient, dans Nomad, au membre qui a créé la clé ou autorisé la connexion.
 - **Les mêmes contrôles que dans Nomad.** Une valeur obligatoire dans le formulaire l’est aussi par l’API. Une requête incomplète est refusée avec un message qui nomme le champ.
-- **Aucun message ne part vers un client.** Ni l’API de gestion ni le serveur MCP n’ont de quoi envoyer un e-mail, une fiche, un WhatsApp ou un SMS. Deux exceptions, voulues : la demande de contact de l’API ouverte, qui se comporte comme le formulaire du site de l’agence ; et la mise à jour d’une invitation de visite que l’agent a déjà envoyée, qui repart vers le client si la visite est déplacée.
+- **Aucun message ne part vers un client.** Ni l’API de gestion ni le serveur MCP n’ont de quoi envoyer un e-mail, une fiche, un WhatsApp ou un SMS. Deux exceptions, voulues : la demande de contact de l’API ouverte, qui se comporte comme le formulaire du site de l’agence ; et la mise à jour d’une invitation de visite que l’agent a déjà envoyée, qui repart vers le client si la visite est déplacée ou si l’adresse du bien change.
 - **Des erreurs en français.** Les deux API renvoient `{ "error": "…" }` avec un code HTTP adapté ; le serveur MCP répond en JSON-RPC. Détails dans [Erreurs et limites](docs/erreurs-et-limites.md).
 
 ## In English

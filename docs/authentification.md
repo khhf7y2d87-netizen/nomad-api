@@ -94,7 +94,7 @@ WWW-Authenticate: Bearer resource_metadata="https://mcp.nomad.immo/.well-known/o
 | Portées | `agence`, `offline_access` |
 
 - **Identité du client.** Le serveur accepte un client qui publie son identité (« Client ID Metadata Document » : `client_id` est l’adresse HTTPS du document) et l’enregistrement automatique (« Dynamic Client Registration »).
-- **Adresse de retour.** Elle est en `https`, ou en `http` vers `localhost`, `127.0.0.1` ou `[::1]` pour une application installée, et sans fragment (`#…`). Elle doit être l’une des adresses déclarées par le client, à l’identique ; seul le port d’une adresse locale peut changer d’une connexion à l’autre. Un client déclare 10 adresses au plus.
+- **Adresse de retour.** Elle est en `https`, ou en `http` vers `localhost`, `127.0.0.1` ou `[::1]` pour une application installée, et sans fragment (`#…`). Elle doit être l’une des adresses déclarées par le client, à l’identique ; seul le port d’une adresse locale peut changer d’une connexion à l’autre. À l’enregistrement automatique, un client déclare 10 adresses au plus.
 - **Échange du code.** `POST` sur l’adresse des jetons, en formulaire ou en JSON, avec `grant_type=authorization_code`, `code`, `code_verifier` et la même `redirect_uri` qu’à l’autorisation. Un code ne sert qu’une fois.
 - **Durées.** Le code d’autorisation vaut 5 minutes. Le jeton d’accès vaut 1 heure. Le jeton de renouvellement vaut 90 jours, et chaque renouvellement en donne un nouveau : la connexion dure tant que l’assistant s’en sert au moins une fois tous les 90 jours, jusqu’à sa révocation. L’ancien jeton de renouvellement reste valable jusqu’à son échéance.
 - **Destinataire.** Un jeton est émis pour `https://mcp.nomad.immo` : un jeton émis pour un autre serveur est refusé.
@@ -118,5 +118,5 @@ Cliquez sur **Révoquer** : l’accès est coupé immédiatement, et un assistan
 
 - Voir ou modifier une autre agence. Un identifiant d’agence envoyé dans une requête est ignoré.
 - Supprimer un bien, un client, une demande ou un événement.
-- Envoyer un e-mail, une fiche, un WhatsApp ou un SMS. Une seule suite possible : si l’agent a déjà envoyé au client l’invitation à une visite, déplacer cette visite fait partir l’invitation mise à jour.
+- Envoyer un e-mail, une fiche, un WhatsApp ou un SMS. Une seule suite possible : si l’agent a déjà envoyé au client l’invitation à une visite, déplacer cette visite, ou changer l’adresse du bien, fait partir l’invitation mise à jour.
 - Gérer les membres, les paramètres ou les clés elles-mêmes.

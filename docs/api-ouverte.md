@@ -18,7 +18,7 @@ https://nomad.immo/api/agencies/{agence}/site/v1
 
 ## Ce qu’il faut savoir
 
-- **Appelable depuis un navigateur.** Toutes les réponses portent `Access-Control-Allow-Origin: *` : une page hébergée n’importe où peut les lire en JavaScript.
+- **Appelable depuis un navigateur.** Toutes les réponses de l’API portent `Access-Control-Allow-Origin: *` : une page hébergée n’importe où peut les lire en JavaScript. Une exception : le `429` du serveur web (plus de 10 requêtes par seconde) ne le porte pas. Dans un navigateur, `fetch()` échoue alors sans donner le code.
 - **Cinq minutes de cache.** Les lectures réussies portent `Cache-Control: public, max-age=300, s-maxage=300` : un navigateur ou un cache peut montrer un bien publié ou retiré avec 5 minutes de retard au plus.
 - **Seulement les biens publiés.** Un bien figure dans la liste quand l’agent l’a diffusé sur le canal « Site de l’agence » (menu Publications de Nomad), qu’il est actif et qu’il n’est pas vendu.
 - **Seulement des champs publics.** Ni adresse exacte, ni propriétaire, ni donnée interne : la réponse est une liste fermée de champs, la même que celle des pages publiques du site.
@@ -58,8 +58,8 @@ Une référence inconnue, ou un bien qui n’est pas publié, renvoie `404` avec
 |---|---|
 | `reference` | Référence du bien, à réutiliser dans les adresses. C’est un texte libre, qui peut contenir des espaces ou des accents : encodez-la avec `encodeURIComponent()` avant de la mettre dans une adresse |
 | `title` | Titre de l’annonce, ou `null` |
-| `type`, `type_other` | Type de bien (`Appartement`, `Maison`, `Terrain`, `Commerce`, `Bureaux`, `Immeuble`, `Parking`, `Bateau`, `Hôtel particulier`, `Autre`) et son libellé libre |
-| `transaction_type` | `vente`, `location`, `location_courte`, `programme_neuf` ou `viager` |
+| `type`, `type_other` | Type de bien, tel qu’il est enregistré. Le plus souvent `Appartement`, `Maison`, `Terrain`, `Commerce`, `Bureaux`, `Immeuble`, `Parking`, `Bateau`, `Hôtel particulier` ou `Autre`. D’anciennes fiches portent d’autres libellés (`Villa`) : traitez-le comme un texte. `type_other` est le libellé libre |
+| `transaction_type` | `vente`, `location`, `location_courte`, `programme_neuf` ou `viager`, tel qu’il est enregistré |
 | `city`, `postal_code` | Ville et code postal. L’adresse exacte n’est jamais renvoyée |
 | `locations`, `tags` | Secteurs et étiquettes, en listes de textes |
 | `price` | Prix affiché, en euros : prix de vente (honoraires compris quand ils sont à la charge de l’acquéreur), loyer mensuel charges comprises pour une `location`, tarif par semaine pour une `location_courte`, bouquet pour un `viager` |
@@ -73,7 +73,7 @@ Une référence inconnue, ou un bien qui n’est pas publié, renvoie `404` avec
 | `destination_habitation`, `destination_commercialite`, `destination_profession_liberale_autorisee` | Destinations du bien |
 | `commercialization_duration` | Durée de commercialisation estimée : `fast` (vente rapide), `medium` (2 à 6 mois), `slow` (vente longue), ou `null` |
 | `parkings`, `cellars`, `service_rooms`, `room_descriptions` | Listes d’éléments `{ type, surface, orientation, description }` |
-| `outdoor_space`, `outdoor_space_description` | Extérieurs du bien (balcon, terrasse, jardin), en listes |
+| `outdoor_space`, `outdoor_space_description` | Extérieurs du bien (balcon, terrasse, jardin). Ces deux listes reviennent vides pour l’instant : ne vous en servez pas |
 | `has_renovations`, `renovations_description`, `has_lots_modification`, `has_destination_change` | Travaux et modifications |
 | `legal_energy` | Diagnostic et charges : `dpe_class`, `dpe_emission_class`, `dpe_consumption`, `dpe_emission`, `energy_expenses_min`, `energy_expenses_max`, `heating_type`, `hot_water_type`, `orientation`, `ceiling_height`, `charges_amount`, `charges_period`, `property_tax`, `is_dpe_exempt` |
 | `description` | Texte de l’annonce |
@@ -162,7 +162,7 @@ curl -X POST https://nomad.immo/api/agencies/nom-de-votre-agence/site/v1/propert
 | `phone` | 30 caractères au plus, de préférence au format international (`+33600000000`). Il n’est pas contrôlé non plus |
 | `message` | Obligatoire, 5 000 caractères au plus |
 
-Il faut au moins `email` ou `phone`. Un champ trop long, ou qui n’est pas un texte, renvoie `400`.
+Il faut au moins `email` ou `phone`. Un champ trop long, ou qui n’est pas un texte, renvoie `400`. Seul `phone` est aussi accepté en nombre.
 
 ```json
 { "success": true, "orderId": 789, "created": true, "warnings": [] }
@@ -179,7 +179,7 @@ Il faut au moins `email` ou `phone`. Un champ trop long, ou qui n’est pas un t
 >
 > Un essai depuis une page en cours de fabrication crée un vrai client et une vraie demande, et écrit à l’adresse et au numéro saisis.
 
-Limites : 10 demandes par heure, par adresse IP et par bien ; une demande refusée compte aussi. Au-delà, la réponse est `429`, avec `retryAfter`, le nombre de secondes à attendre. Ce compteur est commun avec le formulaire du site Nomad de l’agence.
+Limites : 10 demandes par heure, par adresse IP et par bien. Une demande refusée pour un champ manquant ou trop long compte aussi ; un corps JSON invalide, une agence inconnue ou un bien non publié ne comptent pas. Au-delà, la réponse est `429`, avec `retryAfter`, le nombre de secondes à attendre. Ce compteur est commun avec le formulaire du site Nomad de l’agence.
 
 Des demandes envoyées en rafale sur le site d’une agence font bloquer la connexion qui les envoie : elle reçoit `429`, puis `403`, jusqu’à ce que Nomad la débloque ([support@nomad.immo](mailto:support@nomad.immo)).
 

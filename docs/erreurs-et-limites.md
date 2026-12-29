@@ -10,7 +10,7 @@ L’API ouverte et l’API de gestion répondent en JSON, avec un message en fra
 
 Le message nomme le champ en cause ou la règle qui bloque : il est fait pour être lu, par vous ou par un assistant qui corrige sa demande. Le serveur MCP, lui, répond en JSON-RPC (voir plus bas).
 
-Une exception : au-delà de 10 requêtes par seconde, c’est le serveur web qui répond `429`, avec une page HTML et non du JSON. Contrôlez le code HTTP avant de lire le corps.
+Une exception : au-delà de 10 requêtes par seconde, c’est le serveur web qui répond `429`, avec une page HTML et non du JSON. Contrôlez le code HTTP avant de lire le corps. Dans un navigateur, depuis un autre site, cette réponse n’est pas lisible : `fetch()` échoue sans donner le code.
 
 ## API de gestion
 
@@ -54,13 +54,13 @@ Le serveur répond en JSON-RPC. Il distingue deux sortes d’échec :
 
 | Code HTTP | Code JSON-RPC | Cas |
 |---|---|---|
-| `200` | `-32600` | Message mal formé (dans un lot, les autres messages sont traités) |
+| `200` | `-32600` | Message mal formé, ou appel d’outil de plus de 200 000 caractères (dans un lot, les autres messages sont traités) |
 | `200` | `-32601` | Méthode non prise en charge |
 | `200` | `-32602` | Outil inconnu |
 | `400` | `-32700` | JSON invalide |
 | `400` | `-32600` | Lot vide ou de plus de 50 messages, ou en-tête `MCP-Protocol-Version` inconnu sur une requête sans `initialize` |
 | `401` | `-32001` | Accès absent, invalide, expiré ou révoqué |
-| `403` | `-32600` | Appel depuis une page web qui n’est ni locale ni celle d’un assistant pris en charge |
+| `403` | `-32600` | En-tête `Origin` d’un autre site que `localhost`, nomad.immo ou celui d’un assistant pris en charge |
 | `429` | `-32000` | Plus de 300 messages JSON-RPC en une minute, avec l’en-tête `Retry-After` |
 | `503` | `-32603` | Contrôle de l’accès impossible pour l’instant |
 
@@ -81,7 +81,8 @@ Une notification (message sans `id`) reçoit `202`, sans corps. `GET` et `DELETE
 | Import | 200 lignes par appel |
 | Demande de contact de l’API ouverte | 10 par heure, par adresse IP et par bien |
 | Cache de l’API ouverte | 5 minutes au plus |
-| Site hébergé | 2 Mo par fichier, 20 Mo et 200 fichiers par site, un domaine par agence |
+| Appel d’un outil du serveur MCP | 200 000 caractères, arguments compris. Au-delà : `-32600`, « Requête JSON-RPC invalide. » |
+| Site hébergé | 20 Mo et 200 fichiers par site, un domaine par agence. Par fichier : environ 145 Ko pour une image, un peu moins de 200 Ko pour un texte (limite d’un appel d’outil) |
 | Jeton d’accès OAuth | 1 heure |
 | Jeton de renouvellement OAuth | 90 jours, redonné à chaque renouvellement |
 
@@ -96,6 +97,7 @@ Une notification (message sans `id`) reçoit `202`, sans corps. `GET` et `DELETE
 | Un bien n’apparaît pas dans l’API ouverte | Est-il diffusé sur le canal « Site de l’agence » (menu Publications) ? Attendez 5 minutes de cache. |
 | `Le téléphone doit inclure son indicatif international (ex. +33600000000).` | Écrivez `+33600000000`, pas `06 00 00 00 00`. Seul l’import de clients convertit les numéros français. |
 | Une valeur enregistrée sans erreur, mais que Nomad n’affiche pas | `status`, `mandate_type` et `advertising_type` d’un bien ne sont pas contrôlés : vérifiez l’orthographe exacte, accents et apostrophe droite compris. |
+| `site_publier` répond « Requête JSON-RPC invalide. » | L’appel dépasse 200 000 caractères : publiez moins de fichiers à la fois, et réduisez les images à 145 Ko au plus. |
 | Le domaine du site ne s’active pas | Demandez `domaine_verifier` : il dit ce qui manque (enregistrement DNS, ou fichier `index.html`). |
 | Les demandes de contact d’un site répondent `403` | La connexion a été bloquée après des envois en rafale : écrivez à support@nomad.immo. |
 

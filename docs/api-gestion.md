@@ -179,7 +179,7 @@ Un client a besoin d’**un e-mail ou d’un téléphone**. Le téléphone s’�
 
 Ces champs s’envoient à plat, comme dans l’exemple, ou regroupés dans un objet `client_user`, mais pas les deux : si `client_user` est présent, les champs d’identité à plat sont ignorés. Une lecture les renvoie dans `client_user`.
 
-L’API ne contrôle pas les valeurs de `gender`, `birth_date` et `contact_type` : respectez celles du tableau, une autre valeur est enregistrée telle quelle.
+L’API ne compare `gender`, `birth_date` et `contact_type` à aucune liste : respectez les valeurs du tableau. Une autre valeur est le plus souvent enregistrée telle quelle. Exception : à la création d’un client qui n’a pas encore de compte Nomad, une `birth_date` qui n’est pas une date `AAAA-MM-JJ` est refusée (`400`, message technique).
 
 **Critères de recherche**
 
@@ -304,7 +304,7 @@ curl -X POST https://nomad.immo/api/agency/v1/order-events \
 - **`scheduled` en lecture.** Une tâche ou une visite créée dans Nomad porte le statut `scheduled` (à faire, elle aussi). L’API le renvoie, mais le refuse en écriture : avant de renvoyer un événement lu, retirez `status` ou remplacez `scheduled` par `pending`.
 - **À la modification, n’envoyez `type` que pour le changer.** S’il vaut `task` ou `visit`, `event_date` et `event_time` doivent l’accompagner, même si l’événement les a déjà.
 - **Agenda.** Une tâche ou une visite rejoint l’agenda du compte qui a créé la clé : c’est lui qui reçoit le rappel.
-- **Invitation déjà envoyée.** Si l’agent a envoyé au client, depuis Nomad, l’invitation à une visite, changer ensuite la date ou l’heure de cette visite, par l’API comme dans Nomad, fait partir vers le client l’invitation mise à jour.
+- **Invitation déjà envoyée.** Si l’agent a envoyé au client, depuis Nomad, l’invitation à une visite, changer ensuite la date ou l’heure de cette visite, par l’API comme dans Nomad, fait partir vers le client l’invitation mise à jour. Changer l’adresse du bien (`PATCH /properties/{id}`) a le même effet pour ses visites à venir.
 
 L’API crée et modifie **les notes, les tâches et les visites**. Les autres événements d’une demande (création, envois, consultations, offres, signatures, fin de commercialisation) sont écrits par Nomad : ils se lisent, mais ne se créent pas et ne se modifient pas par l’API.
 

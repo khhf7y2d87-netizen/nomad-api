@@ -130,7 +130,7 @@ flowchart LR
 - **Essai d’abord.** Par défaut, rien n’est écrit. L’outil renvoie le bilan ligne par ligne : créé, mis à jour, ignoré, ou erreur avec sa raison. L’import réel se lance avec `essai: false`.
 - **En-têtes.** Les noms des champs de l’API, ou des en-têtes courants en français : `prenom`, `nom`, `telephone`, `ville`, `code_postal`, `prix`, `surface`, `pieces`… Le séparateur `;`, `,` ou tabulation est détecté.
 - **Téléphones.** Dans un import de clients, un numéro français `06 00 00 00 00` est converti en `+33600000000`.
-- **Valeurs.** Un nombre s’écrit sans espace ni symbole, avec un point pour les décimales (`450000`, `52.5`). Vrai ou faux s’écrit `true` ou `false`. `oui`, `450 000` ou `52,5` donnent une erreur sur la ligne. Une colonne dont l’en-tête n’est pas reconnu est ignorée.
+- **Valeurs.** Un nombre s’écrit sans espace ni symbole, avec un point pour les décimales (`450000`, `52.5`). Vrai ou faux s’écrit `true` ou `false`. `oui`, `450 000` ou `52,5` donnent une erreur sur la ligne. Une colonne dont l’en-tête n’est pas reconnu est ignorée. Exception : dans un import de clients, une colonne `id` ou `user_id` remplie fait refuser la ligne. Retirez-la du fichier.
 - **Doublons.** Pour les clients, `doublons: "ignorer"` (par défaut) ou `"mettre_a_jour"`. Un bien déjà présent, avec la même référence, est toujours ignoré, jamais modifié.
 
 ## Le guide et le point d’activité
@@ -216,7 +216,7 @@ sequenceDiagram
     A-->>V: « C'est fait dans Nomad »
 ```
 
-Sans accès valide, le serveur répond `401` et indique où se connecter, dans l’en-tête `WWW-Authenticate` : voir [Connexion et clés](authentification.md). Un accès est limité à 300 messages JSON-RPC par minute : chaque message d’un lot compte pour un. Au-delà, toute la requête est refusée (`429`, avec l’en-tête `Retry-After` en secondes). Le serveur s’appelle de serveur à serveur, ou depuis une application installée. Une page web ne peut l’appeler que depuis `localhost` ou depuis le site d’un assistant pris en charge : toute autre page reçoit `403`.
+Sans accès valide, le serveur répond `401` et indique où se connecter, dans l’en-tête `WWW-Authenticate` : voir [Connexion et clés](authentification.md). Un accès est limité à 300 messages JSON-RPC par minute : chaque message d’un lot compte pour un. Au-delà, toute la requête est refusée (`429`, avec l’en-tête `Retry-After` en secondes). Le serveur s’appelle de serveur à serveur, ou depuis une application installée. Il ne renvoie pas d’en-têtes CORS : le JavaScript d’une page web ne peut pas l’appeler depuis un navigateur. Une requête dont l’en-tête `Origin` désigne un autre site que `localhost`, nomad.immo ou celui d’un assistant pris en charge reçoit `403`.
 
 ## Sécurité
 

@@ -93,7 +93,7 @@
     const etat = document.getElementById('etat')
     try {
       const reponse = await fetch(`${API}/properties`)
-      // Une erreur n’est pas toujours du JSON (trop de requêtes par seconde : page HTML).
+      // Une réponse d’erreur n’est pas toujours du JSON.
       const json = await reponse.json().catch(() => ({}))
       if (!reponse.ok) throw new Error(json.error || `erreur ${reponse.status}`)
 

@@ -832,7 +832,7 @@ components:
         firstName: { type: string, maxLength: 120 }
         lastName: { type: string, maxLength: 120 }
         email: { type: string, maxLength: 320, description: "Le format n’est pas contrôlé." }
-        phone: { type: string, maxLength: 30, description: "De préférence au format international (`+33600000000`)." }
+        phone: { type: [string, number], maxLength: 30, description: "De préférence au format international (`+33600000000`)." }
         message: { type: string, maxLength: 5000 }
 
     ElementDeBien:
@@ -850,10 +850,12 @@ components:
         reference: { type: string }
         title: { type: [string, "null"] }
         type:
-          oneOf: [{ $ref: "#/components/schemas/TypeDeBien" }, { type: "null" }]
+          type: [string, "null"]
+          description: "Type de bien, tel qu’il est enregistré. Le plus souvent une valeur de `TypeDeBien` ; d’anciennes fiches portent d’autres libellés (`Villa`)."
         type_other: { type: [string, "null"] }
         transaction_type:
-          oneOf: [{ $ref: "#/components/schemas/TypeDeTransaction" }, { type: "null" }]
+          type: [string, "null"]
+          description: "Type de transaction, tel qu’il est enregistré : une valeur de `TypeDeTransaction`."
         city: { type: [string, "null"] }
         postal_code: { type: [string, "null"] }
         locations: { type: array, items: { type: string } }
@@ -880,9 +882,9 @@ components:
                   id: { type: string }
                   required: { type: boolean }
                   type: { type: string }
-                  custom_type: { type: string }
+                  custom_type: { type: [string, "null"] }
                   frequency: { type: string, enum: [weekly, per_stay, per_person, per_person_weekly] }
-                  price: { type: number }
+                  price: { type: [number, "null"] }
         commission_payable_by: { type: [string, "null"], enum: [seller, buyer, null] }
         rooms: { type: [number, string, "null"] }
         bedrooms: { type: [number, string, "null"] }
@@ -904,8 +906,8 @@ components:
           type: [string, "null"]
           enum: [fast, medium, slow, null]
           description: "Durée de commercialisation estimée : rapide, 2 à 6 mois, longue."
-        outdoor_space: { type: array, items: {}, description: "Extérieurs du bien (balcon, terrasse, jardin)." }
-        outdoor_space_description: { type: array, items: {}, description: "Détail des extérieurs." }
+        outdoor_space: { type: array, items: {}, description: "Extérieurs du bien (balcon, terrasse, jardin). Liste vide pour l’instant." }
+        outdoor_space_description: { type: array, items: {}, description: "Détail des extérieurs. Liste vide pour l’instant." }
         parkings: { type: array, items: { $ref: "#/components/schemas/ElementDeBien" } }
         cellars: { type: array, items: { $ref: "#/components/schemas/ElementDeBien" } }
         service_rooms: { type: array, items: { $ref: "#/components/schemas/ElementDeBien" } }
@@ -992,7 +994,7 @@ components:
           examples: [Mandat simple]
         status:
           type: string
-          maxLength: 100
+          maxLength: 50
           default: Nouveau
           description: "Texte libre. Valeurs de Nomad : `Nouveau`, `Prospection`, `En vente`, `Présentation aux clients`, `Mandat simple`, `Mandat exclusif`, `Intercabinet`, `Sous-offre`, `Sous-compromis`, `À louer`, `En location`, `Vendu`, `Archivé`."
           examples: [En vente]
