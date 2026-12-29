@@ -1,0 +1,1451 @@
+{
+  "record": [
+    {
+      "name": "lister_biens",
+      "title": "Lister les biens",
+      "description": "Liste les biens de l’agence, les derniers modifiés d’abord.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Nombre maximum d’éléments (50 par défaut)."
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Lister les biens",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "lister_clients",
+      "title": "Lister les clients",
+      "description": "Liste les clients de l’agence, les derniers modifiés d’abord : identité et coordonnées dans client_user, critères de recherche à côté.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Nombre maximum d’éléments (50 par défaut)."
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Lister les clients",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "lister_demandes",
+      "title": "Lister les demandes",
+      "description": "Liste les demandes de l’agence (un bien présenté à un client) avec leur statut, les dernières modifiées d’abord.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Nombre maximum d’éléments (50 par défaut)."
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Lister les demandes",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "lister_evenements_demandes",
+      "title": "Lister les événements des demandes",
+      "description": "Liste les événements des demandes de l’agence : notes, tâches, visites, envois, consultations et offres, du plus récent au plus ancien.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Nombre maximum d’éléments (50 par défaut)."
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Lister les événements des demandes",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "lister_evenements_biens",
+      "title": "Lister les événements des biens",
+      "description": "Liste les événements des biens de l’agence : notes, tâches, visites et anciens échanges, du plus récent au plus ancien.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Nombre maximum d’éléments (50 par défaut)."
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Lister les événements des biens",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "lire_bien",
+      "title": "Lire un bien",
+      "description": "Lit la fiche d’un bien de l’agence, avec ses contacts.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "property_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Bien à lire."
+          }
+        },
+        "required": [
+          "property_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Lire un bien",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "lire_client",
+      "title": "Lire un client",
+      "description": "Lit la fiche d’un client de l’agence : identité et coordonnées dans client_user, critères de recherche à côté.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "client_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Client à lire."
+          }
+        },
+        "required": [
+          "client_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Lire un client",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "lire_demande",
+      "title": "Lire une demande",
+      "description": "Lit une demande de l’agence : bien, client, statut et notes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Demande à lire."
+          }
+        },
+        "required": [
+          "order_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Lire une demande",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "creer_bien",
+      "title": "Créer un bien",
+      "description": "Crée un bien dans l’agence, avec les mêmes contrôles que le formulaire Nomad. Une référence déjà utilisée est refusée.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "description": "Référence du bien, unique dans Nomad."
+          },
+          "type": {
+            "type": "string",
+            "description": "Type de bien.",
+            "enum": [
+              "Appartement",
+              "Maison",
+              "Terrain",
+              "Commerce",
+              "Bureaux",
+              "Immeuble",
+              "Parking",
+              "Bateau",
+              "Hôtel particulier",
+              "Autre"
+            ]
+          },
+          "type_other": {
+            "type": "string",
+            "description": "Type en clair, obligatoire si type vaut « Autre »."
+          },
+          "transaction_type": {
+            "type": "string",
+            "description": "vente par défaut.",
+            "enum": [
+              "vente",
+              "location",
+              "location_courte",
+              "programme_neuf",
+              "viager"
+            ]
+          },
+          "address": {
+            "type": "string",
+            "description": "Adresse du bien."
+          },
+          "postal_code": {
+            "type": "string",
+            "description": "Code postal."
+          },
+          "city": {
+            "type": "string",
+            "description": "Ville."
+          },
+          "price": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Prix en euros (loyer pour une location)."
+          },
+          "min_budget": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Prix minimum en euros. Obligatoire à la création, sauf location ou viager."
+          },
+          "commission": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Honoraires, en pourcentage ou en euros selon commission_type. Obligatoires à la création, sauf location."
+          },
+          "commission_type": {
+            "type": "string",
+            "description": "À donner avec commission. percentage (par défaut) : en %. absolute : en euros.",
+            "enum": [
+              "percentage",
+              "absolute"
+            ]
+          },
+          "commission_payable_by": {
+            "type": "string",
+            "description": "Qui paie les honoraires : seller (vendeur, par défaut) ou buyer (acquéreur).",
+            "enum": [
+              "seller",
+              "buyer"
+            ]
+          },
+          "mandate_type": {
+            "type": "string",
+            "description": "Type de mandat : Prise d'information simple, Mandat simple, Mandat exclusif, Mandat semi-exclusif ou Délégation de mandat."
+          },
+          "total_area": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Surface totale pondérée, en m²."
+          },
+          "living_area": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Surface habitable, en m²."
+          },
+          "rooms": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Nombre de pièces."
+          },
+          "bedrooms": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Nombre de chambres."
+          },
+          "bathrooms": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Nombre de salles de bain."
+          },
+          "shower_rooms": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Nombre de salles d’eau."
+          },
+          "floor": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Étage, 0 pour le rez-de-chaussée."
+          },
+          "total_floors": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Nombre d’étages de l’immeuble."
+          },
+          "copropriete": {
+            "type": "boolean",
+            "description": "Bien en copropriété."
+          },
+          "has_elevator": {
+            "type": "boolean",
+            "description": "Ascenseur."
+          },
+          "is_rented": {
+            "type": "boolean",
+            "description": "Bien loué."
+          },
+          "status": {
+            "type": "string",
+            "description": "Statut du bien : Nouveau (par défaut), Prospection, En vente, Présentation aux clients, Mandat simple, Mandat exclusif, Intercabinet, Sous-offre, Sous-compromis, À louer, En location, Vendu ou Archivé."
+          },
+          "designation": {
+            "type": "string",
+            "description": "Désignation du bien, telle qu’elle figure au mandat."
+          },
+          "description": {
+            "type": "string",
+            "description": "Texte de l’annonce."
+          },
+          "special_clauses": {
+            "type": "string",
+            "description": "Clauses particulières du mandat."
+          },
+          "advertising_type": {
+            "type": "string",
+            "description": "Diffusion prévue au mandat, « libre » par défaut."
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Secteurs du bien."
+          },
+          "spec": {
+            "type": "object",
+            "description": "Autres caractéristiques, telles que lire_bien les renvoie."
+          }
+        },
+        "required": [
+          "reference",
+          "type",
+          "address",
+          "postal_code",
+          "city",
+          "price",
+          "total_area",
+          "rooms",
+          "copropriete",
+          "mandate_type"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Créer un bien",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "creer_client",
+      "title": "Créer un client",
+      "description": "Crée un client de l’agence, avec ses critères de recherche s’ils sont connus. Un e-mail ou un téléphone est nécessaire ; un client déjà présent dans l’agence est refusé.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "first_name": {
+            "type": "string",
+            "description": "Prénom."
+          },
+          "last_name": {
+            "type": "string",
+            "description": "Nom."
+          },
+          "email": {
+            "type": "string",
+            "description": "Adresse e-mail. E-mail ou téléphone : au moins l’un des deux."
+          },
+          "phone": {
+            "type": "string",
+            "description": "Téléphone international, par exemple +33600000000."
+          },
+          "gender": {
+            "type": "string",
+            "description": "Civilité : M. ou Mme."
+          },
+          "address": {
+            "type": "string",
+            "description": "Adresse postale."
+          },
+          "profession": {
+            "type": "string",
+            "description": "Profession."
+          },
+          "birth_date": {
+            "type": "string",
+            "description": "Date de naissance, AAAA-MM-JJ."
+          },
+          "contact_type": {
+            "type": "string",
+            "description": "Type de contact.",
+            "enum": [
+              "Particulier",
+              "Professionnel",
+              "Marchand de bien",
+              "Foncière",
+              "Promoteur"
+            ]
+          },
+          "communication_preference": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "email",
+                "whatsapp",
+                "telephone"
+              ]
+            },
+            "description": "Préférences de contact notées dans la fiche. Le connecteur n’envoie aucun message."
+          },
+          "imessage": {
+            "type": "boolean",
+            "description": "Le client reçoit les iMessage. Absent : inconnu."
+          },
+          "budget_min": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Critère : budget minimum en euros."
+          },
+          "budget_max": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Critère : budget maximum en euros."
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Critère : villes ou secteurs recherchés."
+          },
+          "preferred_areas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Critère : quartiers préférés."
+          },
+          "property_type_wanted": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Critère : types de bien recherchés, par exemple Appartement ou Maison."
+          },
+          "min_rooms": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Critère : nombre minimum de pièces."
+          },
+          "max_rooms": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Critère : nombre maximum de pièces."
+          },
+          "min_bedrooms": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Critère : nombre minimum de chambres."
+          },
+          "min_area": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Critère : surface minimum en m²."
+          },
+          "max_area": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Critère : surface maximum en m²."
+          },
+          "has_elevator": {
+            "type": "boolean",
+            "description": "Critère : ascenseur."
+          },
+          "has_parking": {
+            "type": "boolean",
+            "description": "Critère : parking."
+          },
+          "has_balcony": {
+            "type": "boolean",
+            "description": "Critère : balcon."
+          },
+          "has_terrace": {
+            "type": "boolean",
+            "description": "Critère : terrasse."
+          },
+          "has_garden": {
+            "type": "boolean",
+            "description": "Critère : jardin."
+          },
+          "requirements": {
+            "type": "string",
+            "description": "Critère : autres exigences du client."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Étiquettes de la fiche client."
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Créer un client",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "creer_demande",
+      "title": "Créer une demande",
+      "description": "Crée une demande : un bien de l’agence présenté à un client. Rien n’est envoyé au client. Une seule demande par bien et par client.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "property_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Bien présenté."
+          },
+          "client_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Client à qui il est présenté."
+          },
+          "status": {
+            "type": "string",
+            "description": "Statut, new par défaut. Nouveau (new), Présenté (presented), Consulté (consulted), Visite à organiser (visit_to_organize), Visite programmée (visit_scheduled), Visité (visited), Intéressé (interested), Offre en cours (offer_in_progress), Offre acceptée (offer_accepted), Terminé (completed), Pas intéressé (not_interested), Intercabinet (intercabinet).",
+            "enum": [
+              "new",
+              "presented",
+              "consulted",
+              "visit_to_organize",
+              "visit_scheduled",
+              "visited",
+              "interested",
+              "offer_in_progress",
+              "offer_accepted",
+              "completed",
+              "not_interested",
+              "intercabinet"
+            ]
+          }
+        },
+        "required": [
+          "property_id",
+          "client_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Créer une demande",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "creer_evenement_demande",
+      "title": "Ajouter un événement à une demande",
+      "description": "Ajoute une note, une tâche ou une visite à une demande. Rien n’est envoyé au client.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Demande concernée."
+          },
+          "type": {
+            "type": "string",
+            "description": "note, task (tâche) ou visit (visite).",
+            "enum": [
+              "note",
+              "task",
+              "visit"
+            ]
+          },
+          "event_date": {
+            "type": "string",
+            "description": "Date, AAAA-MM-JJ. Obligatoire pour une tâche ou une visite."
+          },
+          "event_time": {
+            "type": "string",
+            "description": "Heure de Paris, HH:MM. Obligatoire pour une tâche ou une visite."
+          },
+          "description": {
+            "type": "string",
+            "description": "Texte de l’événement."
+          },
+          "status": {
+            "type": "string",
+            "description": "pending (à faire), completed (fait) ou cancelled (annulé).",
+            "enum": [
+              "pending",
+              "completed",
+              "cancelled"
+            ]
+          }
+        },
+        "required": [
+          "order_id",
+          "type"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Ajouter un événement à une demande",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "creer_evenement_bien",
+      "title": "Ajouter un événement à un bien",
+      "description": "Ajoute une note, une tâche ou une visite à un bien. Une tâche ou une visite rejoint l’agenda de l’agent.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "property_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Bien concerné."
+          },
+          "type": {
+            "type": "string",
+            "description": "note, task (tâche) ou visit (visite avec un propriétaire du bien).",
+            "enum": [
+              "note",
+              "task",
+              "visit"
+            ]
+          },
+          "client_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Propriétaire déjà lié au bien dans Nomad. Obligatoire pour une visite."
+          },
+          "event_date": {
+            "type": "string",
+            "description": "Date, AAAA-MM-JJ. Obligatoire pour une tâche ou une visite."
+          },
+          "event_time": {
+            "type": "string",
+            "description": "Heure de Paris, HH:MM. Obligatoire pour une tâche ou une visite."
+          },
+          "description": {
+            "type": "string",
+            "description": "Texte de l’événement."
+          },
+          "status": {
+            "type": "string",
+            "description": "scheduled (prévu), completed (fait) ou cancelled (annulé).",
+            "enum": [
+              "scheduled",
+              "completed",
+              "cancelled"
+            ]
+          }
+        },
+        "required": [
+          "property_id",
+          "type"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Ajouter un événement à un bien",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "modifier_client",
+      "title": "Modifier un client",
+      "description": "Modifie les champs fournis d’un client de l’agence : coordonnées ou critères de recherche. L’ancienne valeur est remplacée ; les autres champs ne changent pas.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "client_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Client à modifier."
+          },
+          "first_name": {
+            "type": "string",
+            "description": "Prénom."
+          },
+          "last_name": {
+            "type": "string",
+            "description": "Nom."
+          },
+          "email": {
+            "type": "string",
+            "description": "Adresse e-mail. E-mail ou téléphone : au moins l’un des deux."
+          },
+          "phone": {
+            "type": "string",
+            "description": "Téléphone international, par exemple +33600000000."
+          },
+          "gender": {
+            "type": "string",
+            "description": "Civilité : M. ou Mme."
+          },
+          "address": {
+            "type": "string",
+            "description": "Adresse postale."
+          },
+          "profession": {
+            "type": "string",
+            "description": "Profession."
+          },
+          "birth_date": {
+            "type": "string",
+            "description": "Date de naissance, AAAA-MM-JJ."
+          },
+          "contact_type": {
+            "type": "string",
+            "description": "Type de contact.",
+            "enum": [
+              "Particulier",
+              "Professionnel",
+              "Marchand de bien",
+              "Foncière",
+              "Promoteur"
+            ]
+          },
+          "communication_preference": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "email",
+                "whatsapp",
+                "telephone"
+              ]
+            },
+            "description": "Préférences de contact notées dans la fiche. Le connecteur n’envoie aucun message."
+          },
+          "imessage": {
+            "type": "boolean",
+            "description": "Le client reçoit les iMessage. Absent : inconnu."
+          },
+          "budget_min": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Critère : budget minimum en euros."
+          },
+          "budget_max": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Critère : budget maximum en euros."
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Critère : villes ou secteurs recherchés."
+          },
+          "preferred_areas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Critère : quartiers préférés."
+          },
+          "property_type_wanted": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Critère : types de bien recherchés, par exemple Appartement ou Maison."
+          },
+          "min_rooms": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Critère : nombre minimum de pièces."
+          },
+          "max_rooms": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Critère : nombre maximum de pièces."
+          },
+          "min_bedrooms": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Critère : nombre minimum de chambres."
+          },
+          "min_area": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Critère : surface minimum en m²."
+          },
+          "max_area": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Critère : surface maximum en m²."
+          },
+          "has_elevator": {
+            "type": "boolean",
+            "description": "Critère : ascenseur."
+          },
+          "has_parking": {
+            "type": "boolean",
+            "description": "Critère : parking."
+          },
+          "has_balcony": {
+            "type": "boolean",
+            "description": "Critère : balcon."
+          },
+          "has_terrace": {
+            "type": "boolean",
+            "description": "Critère : terrasse."
+          },
+          "has_garden": {
+            "type": "boolean",
+            "description": "Critère : jardin."
+          },
+          "requirements": {
+            "type": "string",
+            "description": "Critère : autres exigences du client."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Étiquettes de la fiche client."
+          },
+          "status": {
+            "type": "string",
+            "description": "active ou inactive.",
+            "enum": [
+              "active",
+              "inactive"
+            ]
+          },
+          "champs_a_vider": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "first_name",
+                "last_name",
+                "email",
+                "phone",
+                "gender",
+                "address",
+                "profession",
+                "birth_date",
+                "imessage",
+                "budget_min",
+                "budget_max",
+                "locations",
+                "preferred_areas",
+                "property_type_wanted",
+                "min_rooms",
+                "max_rooms",
+                "min_bedrooms",
+                "min_area",
+                "max_area",
+                "has_elevator",
+                "has_parking",
+                "has_balcony",
+                "has_terrace",
+                "has_garden",
+                "requirements",
+                "tags"
+              ]
+            },
+            "description": "Champs dont la valeur est effacée, par exemple un critère que le client abandonne."
+          }
+        },
+        "required": [
+          "client_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Modifier un client",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "modifier_demande",
+      "title": "Modifier une demande",
+      "description": "Change le statut ou les notes d’une demande. L’ancienne valeur est remplacée.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Demande à modifier."
+          },
+          "status": {
+            "type": "string",
+            "description": "Nouveau (new), Présenté (presented), Consulté (consulted), Visite à organiser (visit_to_organize), Visite programmée (visit_scheduled), Visité (visited), Intéressé (interested), Offre en cours (offer_in_progress), Offre acceptée (offer_accepted), Terminé (completed), Pas intéressé (not_interested), Intercabinet (intercabinet).",
+            "enum": [
+              "new",
+              "presented",
+              "consulted",
+              "visit_to_organize",
+              "visit_scheduled",
+              "visited",
+              "interested",
+              "offer_in_progress",
+              "offer_accepted",
+              "completed",
+              "not_interested",
+              "intercabinet"
+            ]
+          },
+          "notes": {
+            "type": "string",
+            "description": "Notes de la demande."
+          }
+        },
+        "required": [
+          "order_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Modifier une demande",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "modifier_evenement_demande",
+      "title": "Modifier un événement de demande",
+      "description": "Modifie les champs fournis d’une note, d’une tâche ou d’une visite d’une demande : la reporter, la corriger, la marquer faite ou annulée. Les événements écrits par Nomad ne se modifient pas.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "event_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Événement à modifier, donné par lister_evenements_demandes."
+          },
+          "type": {
+            "type": "string",
+            "description": "note, task (tâche) ou visit (visite).",
+            "enum": [
+              "note",
+              "task",
+              "visit"
+            ]
+          },
+          "event_date": {
+            "type": "string",
+            "description": "Date, AAAA-MM-JJ. Obligatoire pour une tâche ou une visite."
+          },
+          "event_time": {
+            "type": "string",
+            "description": "Heure de Paris, HH:MM. Obligatoire pour une tâche ou une visite."
+          },
+          "description": {
+            "type": "string",
+            "description": "Texte de l’événement."
+          },
+          "status": {
+            "type": "string",
+            "description": "pending (à faire), completed (fait) ou cancelled (annulé).",
+            "enum": [
+              "pending",
+              "completed",
+              "cancelled"
+            ]
+          }
+        },
+        "required": [
+          "event_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Modifier un événement de demande",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "modifier_evenement_bien",
+      "title": "Modifier un événement de bien",
+      "description": "Modifie les champs fournis d’une note, d’une tâche ou d’une visite d’un bien. Les événements écrits par Nomad ne se modifient pas.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "event_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Événement à modifier, donné par lister_evenements_biens."
+          },
+          "type": {
+            "type": "string",
+            "description": "note, task (tâche) ou visit (visite avec un propriétaire du bien).",
+            "enum": [
+              "note",
+              "task",
+              "visit"
+            ]
+          },
+          "client_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Propriétaire déjà lié au bien dans Nomad. Obligatoire pour une visite."
+          },
+          "event_date": {
+            "type": "string",
+            "description": "Date, AAAA-MM-JJ. Obligatoire pour une tâche ou une visite."
+          },
+          "event_time": {
+            "type": "string",
+            "description": "Heure de Paris, HH:MM. Obligatoire pour une tâche ou une visite."
+          },
+          "description": {
+            "type": "string",
+            "description": "Texte de l’événement."
+          },
+          "status": {
+            "type": "string",
+            "description": "scheduled (prévu), completed (fait) ou cancelled (annulé).",
+            "enum": [
+              "scheduled",
+              "completed",
+              "cancelled"
+            ]
+          }
+        },
+        "required": [
+          "event_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Modifier un événement de bien",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    }
+  ],
+  "scoped": [
+    {
+      "scope": null,
+      "name": "guide_nomad",
+      "title": "Comprendre Nomad",
+      "description": "Explique comment fonctionne Nomad et ce que le connecteur fait ou laisse à l’interface : biens, clients, demandes et statuts, notes, tâches et agenda, envoi des fiches et des messages (dans Nomad), mandats et offres signées, site de l’agence, imports, point d’activité. Sert à répondre à une question sur Nomad et à savoir où une action se fait dans l’interface.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sujet": {
+            "type": "string",
+            "enum": [
+              "connecteur",
+              "biens",
+              "clients",
+              "demandes",
+              "evenements",
+              "messages",
+              "mandats-offres",
+              "site",
+              "imports",
+              "activite"
+            ],
+            "description": "Sans sujet : le rôle du connecteur, ce qui se fait dans Nomad et où."
+          }
+        }
+      },
+      "annotations": {
+        "title": "Comprendre Nomad",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "scope": null,
+      "name": "point_activite",
+      "title": "Faire le point sur l’activité",
+      "description": "Résume l’activité de l’agence sur les derniers jours : biens et clients, demandes par statut et demandes à traiter, fiches envoyées et consultées, visites, offres signées, agenda à venir et tâches en retard, e-mails refusés. Lecture seule.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 90,
+            "description": "Période passée en jours (7 par défaut)."
+          },
+          "a_venir": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 31,
+            "description": "Jours d’agenda à venir (7 par défaut)."
+          }
+        }
+      },
+      "annotations": {
+        "title": "Faire le point sur l’activité",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "scope": null,
+      "name": "lister_membres",
+      "title": "Lister les membres de l’agence",
+      "description": "Liste les membres actifs de l’agence tels que son site peut les présenter : nom, fonction, téléphone, e-mail, photo de profil et langues. Sert à préparer la page « Équipe » du site. Lecture seule ; les membres se gèrent dans Nomad.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "title": "Lister les membres de l’agence",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "scope": "site",
+      "name": "site_etat",
+      "title": "Voir le site et son domaine",
+      "description": "Donne l’état du site hébergé : fichiers, domaine, enregistrements DNS à créer à la main chez le registrar, et adresses de l’API ouverte des annonces et de l’équipe.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "title": "Voir le site et son domaine",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "scope": "site",
+      "name": "site_publier",
+      "title": "Publier des fichiers du site",
+      "description": "Dépose ou remplace des fichiers du site, et en retire. Le site est en ligne dès que son domaine est actif. index.html est obligatoire ; bien.html sert les adresses /biens/{reference}. Un fichier remplacé ou retiré n’est pas conservé.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "fichiers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "chemin": {
+                  "type": "string",
+                  "description": "Chemin relatif, par exemple index.html ou css/site.css."
+                },
+                "contenu": {
+                  "type": "string"
+                },
+                "encodage": {
+                  "type": "string",
+                  "enum": [
+                    "texte",
+                    "base64"
+                  ],
+                  "description": "base64 pour une image ou une police."
+                }
+              },
+              "required": [
+                "chemin",
+                "contenu"
+              ]
+            }
+          },
+          "retirer": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Chemins à retirer du site."
+          }
+        }
+      },
+      "annotations": {
+        "title": "Publier des fichiers du site",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "scope": "site",
+      "name": "domaine_configurer",
+      "title": "Configurer le domaine du site",
+      "description": "Enregistre le domaine du site et renvoie les enregistrements DNS, avec la marche à suivre. L’outil ne touche pas au DNS : l’agent crée lui-même ces enregistrements chez son registrar.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "domaine": {
+            "type": "string",
+            "description": "Exemple : mon-agence.fr"
+          }
+        },
+        "required": [
+          "domaine"
+        ]
+      },
+      "annotations": {
+        "title": "Configurer le domaine du site",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "scope": "site",
+      "name": "domaine_verifier",
+      "title": "Vérifier le domaine du site",
+      "description": "Contrôle le DNS tout de suite et, s’il est prêt, active le domaine en HTTPS. Sinon, indique ce qui manque. Un contrôle automatique tourne aussi en continu.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "title": "Vérifier le domaine du site",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "scope": "clients",
+      "name": "importer_clients",
+      "title": "Importer des clients",
+      "description": "Importe jusqu’à 200 clients d’un coup, depuis un CSV ou un tableau. Chaque ligne passe les contrôles de creer_client ; un client déjà présent (même email ou téléphone) est ignoré ou mis à jour. Par défaut (essai: true), rien n’est écrit : l’outil renvoie le bilan ligne par ligne. essai: false importe réellement.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "csv": {
+            "type": "string",
+            "description": "Texte CSV avec une ligne d’en-tête (prenom;nom;email;telephone;budget_max;villes). Séparateur ; , ou tabulation détecté."
+          },
+          "elements": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "Tableau de clients, mêmes champs que creer_client."
+          },
+          "separateur": {
+            "type": "string",
+            "description": "Séparateur du CSV si la détection se trompe : « ; », « , » ou « \\t »."
+          },
+          "doublons": {
+            "type": "string",
+            "enum": [
+              "ignorer",
+              "mettre_a_jour"
+            ],
+            "description": "Que faire d’un élément qui existe déjà dans l’agence (ignorer par défaut)."
+          },
+          "essai": {
+            "type": "boolean",
+            "description": "true par défaut : vérifie tout sans rien écrire. false pour importer réellement."
+          }
+        }
+      },
+      "annotations": {
+        "title": "Importer des clients",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "scope": "properties",
+      "name": "importer_biens",
+      "title": "Importer des biens",
+      "description": "Crée jusqu’à 200 biens d’un coup, depuis un CSV ou un tableau. Chaque ligne passe les contrôles de creer_bien ; un bien déjà présent (même référence) est ignoré, jamais modifié. Par défaut (essai: true), rien n’est écrit : l’outil renvoie le bilan ligne par ligne. essai: false importe réellement.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "csv": {
+            "type": "string",
+            "description": "Texte CSV avec une ligne d’en-tête (reference;type;adresse;code_postal;ville;prix;surface;pieces;copropriete;mandat;prix_minimum;honoraires). Séparateur ; , ou tabulation détecté."
+          },
+          "elements": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "Tableau de biens, mêmes champs que creer_bien."
+          },
+          "separateur": {
+            "type": "string",
+            "description": "Séparateur du CSV si la détection se trompe : « ; », « , » ou « \\t »."
+          },
+          "essai": {
+            "type": "boolean",
+            "description": "true par défaut : vérifie tout sans rien écrire. false pour importer réellement."
+          }
+        }
+      },
+      "annotations": {
+        "title": "Importer des biens",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    }
+  ],
+  "guide": [
+    {
+      "sujet": "connecteur",
+      "titre": "Le connecteur : le secrétariat de l’agent"
+    },
+    {
+      "sujet": "biens",
+      "titre": "Les biens (menu Ventes)"
+    },
+    {
+      "sujet": "clients",
+      "titre": "Les clients (menu Contacts)"
+    },
+    {
+      "sujet": "demandes",
+      "titre": "Les demandes (menu Demandes)"
+    },
+    {
+      "sujet": "evenements",
+      "titre": "Notes, tâches, visites et agenda"
+    },
+    {
+      "sujet": "messages",
+      "titre": "Fiches, e-mails, WhatsApp et SMS : dans Nomad"
+    },
+    {
+      "sujet": "mandats-offres",
+      "titre": "Mandats, offres et bons de visite : dans Nomad"
+    },
+    {
+      "sujet": "site",
+      "titre": "Le site de l’agence"
+    },
+    {
+      "sujet": "imports",
+      "titre": "Importer des listes de clients ou de biens"
+    },
+    {
+      "sujet": "activite",
+      "titre": "Faire le point sur l’activité"
+    }
+  ],
+  "orderStatusRest": [
+    "new",
+    "presented",
+    "consulted",
+    "incorrect_phone",
+    "wa_sent",
+    "contact_taken",
+    "visit_to_organize",
+    "visit_scheduled",
+    "visited",
+    "interested",
+    "offer_in_progress",
+    "offer_accepted",
+    "completed",
+    "not_interested",
+    "intercabinet",
+    "pending",
+    "confirmed",
+    "cancelled",
+    "in_progress"
+  ],
+  "propertyEventReadable": [
+    "note",
+    "task",
+    "visit",
+    "call",
+    "email",
+    "appointment",
+    "estimation",
+    "follow_up",
+    "price_change",
+    "offer",
+    "message",
+    "commercialization_end"
+  ]
+}

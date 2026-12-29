@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nos annonces</title>
+  <!--
+    Une page d’annonces complète, sans serveur et sans clé : elle lit l’API ouverte de Nomad.
+
+    1. Remplacez « nom-de-votre-agence » ci-dessous par le nom de votre agence dans l’adresse de son site
+       (https://nomad.immo/agencies/nom-de-votre-agence). Avec le serveur MCP, l’outil site_etat le donne.
+    2. Ouvrez ce fichier dans un navigateur : vos biens publiés s’affichent.
+
+    Un bien apparaît ici quand il est diffusé sur le canal « Site de l’agence » (menu Publications de Nomad).
+  -->
+  <style>
+    :root { --encre: #272847; --vert: #3fad77; --gris: #6b6d85; --trait: #e3e4ee; --fond: #f6f7fb; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--encre); background: var(--fond); }
+    header { padding: 32px 20px 8px; max-width: 1100px; margin: 0 auto; }
+    h1 { margin: 0; font-size: 28px; }
+    #etat { margin: 4px 0 0; color: var(--gris); }
+    #annonces { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); max-width: 1100px; margin: 0 auto; padding: 20px; }
+    .bien { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--trait); border-radius: 14px; overflow: hidden; color: inherit; text-decoration: none; }
+    .bien:hover, .bien:focus-visible { border-color: var(--vert); outline: none; }
+    .bien img, .bien .sans-photo { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--trait); }
+    .bien .texte { padding: 14px 16px 16px; }
+    .bien .prix { font-size: 20px; font-weight: 700; }
+    .bien .titre { margin: 2px 0 6px; font-weight: 600; }
+    .bien .detail { color: var(--gris); font-size: 14px; }
+    .bien .reference { margin-top: 8px; color: var(--gris); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 id="agence">Nos annonces</h1>
+    <p id="etat" role="status">Chargement des annonces…</p>
+  </header>
+  <main id="annonces"></main>
+
+  <script type="module">
+    const AGENCE = 'nom-de-votre-agence'
+    const API = `https://nomad.immo/api/agencies/${encodeURIComponent(AGENCE)}/site/v1`
+
+    const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
+    // Le prix d’une location est un loyer mensuel, celui d’une location courte un tarif par semaine.
+    const PERIODES = { location: ' / mois', location_courte: ' / semaine' }
+
+    /** Crée un élément avec son texte : jamais de HTML venu de l’API dans la page. */
+    function element(nom, classe, texte) {
+      const noeud = document.createElement(nom)
+      if (classe) noeud.className = classe
+      if (texte != null) noeud.textContent = texte
+      return noeud
+    }
+
+    function carte(bien) {
+      // La page du bien : sur le domaine de l’agence si elle en a un, sinon sur nomad.immo.
+      const lien = element('a', 'bien')
+      lien.href = bien.urls.personnalisee || bien.urls.nomad
+
+      if (bien.images.length > 0) {
+        const photo = element('img')
+        photo.src = bien.images[0]
+        photo.alt = ''
+        photo.loading = 'lazy'
+        lien.append(photo)
+      } else {
+        lien.append(element('div', 'sans-photo'))
+      }
+
+      const texte = element('div', 'texte')
+      const prix = bien.price == null ? 'Prix sur demande' : euros.format(Number(bien.price))
+      texte.append(element('div', 'prix', bien.price == null ? prix : prix + (PERIODES[bien.transaction_type] || '')))
+
+      const type = bien.type === 'Autre' && bien.type_other ? bien.type_other : bien.type
+      texte.append(element('div', 'titre', bien.title || [type, bien.city].filter(Boolean).join(' · ')))
+
+      // Les surfaces peuvent arriver en texte : Number() avant de les afficher. La première renseignée.
+      const surface = [bien.total_area, bien.carrez_area, bien.living_area].map(Number).find((valeur) => valeur > 0) || 0
+      const detail = [
+        bien.rooms ? `${bien.rooms} pièce${Number(bien.rooms) > 1 ? 's' : ''}` : null,
+        surface > 0 ? `${surface.toLocaleString('fr-FR')} m²` : null,
+        [bien.postal_code, bien.city].filter(Boolean).join(' '),
+      ].filter(Boolean)
+      texte.append(element('div', 'detail', detail.join(' · ')))
+      texte.append(element('div', 'reference', `Réf. ${bien.reference}`))
+
+      lien.append(texte)
+      return lien
+    }
+
+    const etat = document.getElementById('etat')
+    try {
+      const reponse = await fetch(`${API}/properties`)
+      // Une erreur n’est pas toujours du JSON (trop de requêtes par seconde : page HTML).
+      const json = await reponse.json().catch(() => ({}))
+      if (!reponse.ok) throw new Error(json.error || `erreur ${reponse.status}`)
+
+      document.getElementById('agence').textContent = json.agency.name
+      document.title = `${json.agency.name} · Nos annonces`
+      etat.textContent = json.count === 0
+        ? 'Aucun bien n’est publié pour le moment.'
+        : `${json.count} bien${json.count > 1 ? 's' : ''} à découvrir`
+      document.getElementById('annonces').append(...json.properties.map(carte))
+    } catch (erreur) {
+      etat.textContent = `Les annonces ne sont pas disponibles : ${erreur.message}`
+    }
+  </script>
+</body>
+</html>

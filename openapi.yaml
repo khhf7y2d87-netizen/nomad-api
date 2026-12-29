@@ -1,0 +1,1126 @@
+openapi: 3.1.0
+info:
+  title: API publique de Nomad
+  version: "1"
+  summary: L’API ouverte du site d’une agence et l’API de gestion de l’agence.
+  description: |
+    Nomad (https://nomad.immo) est le logiciel de l’agence immobilière.
+
+    Ce fichier décrit deux interfaces :
+
+    - **l’API ouverte** (`/api/agencies/{agence}/site/v1`), sans clé, appelable depuis un navigateur :
+      les biens publiés par l’agence, son équipe et les demandes de contact ;
+    - **l’API de gestion** (`/api/agency/v1`), avec la clé de l’agence : biens, clients, critères de
+      recherche, demandes et événements.
+
+    Le serveur MCP (`https://mcp.nomad.immo`) parle JSON-RPC et n’est pas décrit ici : voir
+    `docs/connecteur-mcp.md` et `docs/reference-outils.md`.
+
+    Aucune route ne supprime de données.
+
+    Toute adresse `https://nomad.immo/api/…` est limitée à 10 requêtes par seconde et par adresse IP
+    (20 d’un coup au plus). Au-delà, le serveur web répond `429` avec une page HTML, et non du JSON.
+  contact:
+    name: Nomad
+    email: support@nomad.immo
+    url: https://nomad.immo
+servers:
+  - url: https://nomad.immo
+    description: Production
+tags:
+  - name: API ouverte
+    description: Sans clé. Ne renvoie que ce que le site de l’agence montre déjà à tout le monde.
+  - name: Biens
+  - name: Clients
+  - name: Critères de recherche
+  - name: Demandes
+  - name: Événements d’une demande
+  - name: Événements d’un bien
+  - name: Présentation
+
+paths:
+  # ───────────────────────────── API ouverte ─────────────────────────────
+  /api/agencies/{agence}/site/v1:
+    parameters:
+      - $ref: "#/components/parameters/Agence"
+    get:
+      tags: [API ouverte]
+      operationId: siteApi
+      summary: Présentation de l’API ouverte de l’agence
+      security: []
+      responses:
+        "200":
+          description: Les adresses de l’API pour cette agence et ses règles.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          $ref: "#/components/responses/AgenceIntrouvable"
+
+  /api/agencies/{agence}/site/v1/properties:
+    parameters:
+      - $ref: "#/components/parameters/Agence"
+    get:
+      tags: [API ouverte]
+      operationId: sitePublishedProperties
+      summary: Les biens publiés
+      description: |
+        Les biens que l’agent a diffusés sur le canal « Site de l’agence », actifs et non vendus,
+        du plus récent au plus ancien. Réponse mise en cache 5 minutes au plus.
+      security: []
+      responses:
+        "200":
+          description: La liste des biens publiés.
+          headers:
+            Access-Control-Allow-Origin:
+              schema: { type: string, const: "*" }
+            Cache-Control:
+              schema: { type: string, example: "public, max-age=300, s-maxage=300" }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [agency, count, properties]
+                properties:
+                  agency: { $ref: "#/components/schemas/AgencePublique" }
+                  count: { type: integer }
+                  properties:
+                    type: array
+                    items: { $ref: "#/components/schemas/BienPublie" }
+        "404":
+          $ref: "#/components/responses/AgenceIntrouvable"
+
+  /api/agencies/{agence}/site/v1/properties/{reference}:
+    parameters:
+      - $ref: "#/components/parameters/Agence"
+      - $ref: "#/components/parameters/Reference"
+    get:
+      tags: [API ouverte]
+      operationId: sitePublishedProperty
+      summary: Un bien publié
+      security: []
+      responses:
+        "200":
+          description: Le bien publié.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [agency, property]
+                properties:
+                  agency: { $ref: "#/components/schemas/AgencePublique" }
+                  property: { $ref: "#/components/schemas/BienPublie" }
+        "404":
+          description: Agence introuvable, ou bien absent ou non publié.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erreur" }
+              examples:
+                bien: { value: { error: "Bien publié introuvable" } }
+                agence: { value: { error: "Agence introuvable" } }
+
+  /api/agencies/{agence}/site/v1/members:
+    parameters:
+      - $ref: "#/components/parameters/Agence"
+    get:
+      tags: [API ouverte]
+      operationId: siteMembers
+      summary: Les membres actifs de l’agence
+      description: Les comptes actifs de l’agence, avec ce que la page « Équipe » de son site montre déjà.
+      security: []
+      responses:
+        "200":
+          description: La liste des membres.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [agency, count, members]
+                properties:
+                  agency: { $ref: "#/components/schemas/AgencePublique" }
+                  count: { type: integer }
+                  members:
+                    type: array
+                    items: { $ref: "#/components/schemas/Membre" }
+        "404":
+          $ref: "#/components/responses/AgenceIntrouvable"
+
+  /api/agencies/{agence}/site/v1/properties/{reference}/requests:
+    parameters:
+      - $ref: "#/components/parameters/Agence"
+      - $ref: "#/components/parameters/Reference"
+    post:
+      tags: [API ouverte]
+      operationId: siteContactRequest
+      summary: Envoyer une demande de contact
+      description: |
+        **Cette route agit pour de vrai**, comme le formulaire du site de l’agence. À chaque appel, elle
+        crée le client et la demande dans Nomad (et un compte d’espace client pour le visiteur), envoie
+        au visiteur la présentation du bien, par e-mail s’il a donné une adresse et par WhatsApp s’il a
+        donné un téléphone, et prévient l’agent.
+
+        Limite : 10 demandes par heure, par adresse IP et par bien. Des demandes en rafale font bloquer
+        la connexion sur le site de l’agence (`429`, puis `403`), jusqu’à son déblocage par Nomad.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DemandeDeContact" }
+            example:
+              firstName: Paul
+              lastName: Martin
+              email: paul.martin@example.com
+              message: Bonjour, ce bien est-il toujours disponible ?
+      responses:
+        "200":
+          description: Demande enregistrée.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, orderId, created, warnings]
+                properties:
+                  success: { type: boolean, const: true }
+                  orderId: { type: integer, description: Identifiant de la demande dans Nomad. }
+                  created:
+                    type: boolean
+                    description: "`false` quand ce contact avait déjà une demande sur ce bien : le message y est ajouté."
+                  warnings:
+                    type: array
+                    description: Messages qui ne sont pas partis. La demande est enregistrée malgré tout.
+                    items:
+                      type: string
+                      enum: [email-client, whatsapp-client, email-owner]
+        "400":
+          description: Corps JSON invalide, champ trop long, message manquant, ni e-mail ni téléphone.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erreur" }
+        "403":
+          description: Connexion bloquée sur le site de cette agence.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erreur" }
+        "404":
+          description: Agence introuvable, ou bien absent ou non publié.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erreur" }
+        "429":
+          description: Trop de demandes de contact depuis cette connexion. `retryAfter` est absent quand la connexion vient d’être bloquée.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: { type: string }
+                  retryAfter: { type: integer, description: Nombre de secondes à attendre. }
+        "500":
+          description: Erreur pendant le traitement. La demande peut déjà être enregistrée ; un nouvel essai ne crée pas de doublon.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erreur" }
+
+  # ──────────────────────────── API de gestion ────────────────────────────
+  /api/agency/v1:
+    get:
+      tags: [Présentation]
+      operationId: managementApi
+      summary: Présentation de l’API de gestion
+      description: Sert aussi à vérifier une clé.
+      responses:
+        "200":
+          description: La version, l’agence liée à la clé et les ressources.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version: { type: string, example: v1 }
+                  agency_id: { type: integer }
+                  authentication: { type: string }
+                  isolation: { type: string }
+                  resources: { type: object, additionalProperties: true }
+                  deletion: { type: string }
+                additionalProperties: true
+        "401": { $ref: "#/components/responses/CleInvalide" }
+        "503": { $ref: "#/components/responses/Indisponible" }
+
+  /api/agency/v1/properties:
+    get:
+      tags: [Biens]
+      operationId: listProperties
+      summary: Lister les biens
+      parameters: [{ $ref: "#/components/parameters/Limit" }]
+      responses:
+        "200": { $ref: "#/components/responses/Liste" }
+        "401": { $ref: "#/components/responses/CleInvalide" }
+        "500": { $ref: "#/components/responses/LectureImpossible" }
+        "503": { $ref: "#/components/responses/Indisponible" }
+    post:
+      tags: [Biens]
+      operationId: createProperty
+      summary: Créer un bien
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BienACreer" }
+            example:
+              reference: IA-001
+              type: Appartement
+              address: 12 rue Exemple
+              postal_code: "75011"
+              city: Paris
+              price: 450000
+              total_area: 52
+              rooms: 3
+              copropriete: true
+              mandate_type: Mandat simple
+              min_budget: 430000
+              commission: 4
+              commission_type: percentage
+              commission_payable_by: seller
+      responses:
+        "201": { $ref: "#/components/responses/Fiche" }
+        "400": { $ref: "#/components/responses/Refus" }
+        "401": { $ref: "#/components/responses/CleInvalide" }
+        "413": { $ref: "#/components/responses/TropVolumineux" }
+        "503": { $ref: "#/components/responses/Indisponible" }
+  /api/agency/v1/properties/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [Biens]
+      operationId: getProperty
+      summary: Lire un bien
+      responses:
+        "200": { $ref: "#/components/responses/Fiche" }
+        "401": { $ref: "#/components/responses/CleInvalide" }
+        "404": { $ref: "#/components/responses/Introuvable" }
+        "500": { $ref: "#/components/responses/LectureImpossible" }
+        "503": { $ref: "#/components/responses/Indisponible" }
+    patch:
+      tags: [Biens]
+      operationId: updateProperty
+      summary: Modifier un bien
+      description: |
+        Réservé aux clés d’agence. Avec la connexion OAuth d’un assistant IA, la modification est
+        refusée (`403`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Bien" }
+      responses:
+        "200": { $ref: "#/components/responses/Fiche" }
+        "400": { $ref: "#/components/responses/Refus" }
+        "401": { $ref: "#/components/responses/CleInvalide" }
+        "403":
+          description: Modification demandée avec la connexion d’un assistant.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erreur" }
+        "404": { $ref: "#/components/responses/Introuvable" }
+        "413": { $ref: "#/components/responses/TropVolumineux" }
+        "503": { $ref: "#/components/responses/Indisponible" }
+
+  /api/agency/v1/clients:
+    get:
+      tags: [Clients]
+      operationId: listClients
+      summary: Lister les clients
+      parameters: [{ $ref: "#/components/parameters/Limit" }]
+      responses:
+        "200": { $ref: "#/components/responses/Liste" }
+        "401": { $ref: "#/components/responses/CleInvalide" }
+        "500": { $ref: "#/components/responses/LectureImpossible" }
+        "503": { $ref: "#/components/responses/Indisponible" }
+    post:
+      tags: [Clients]
+      operationId: createClient
+      summary: Créer un client
+      description: |
+        Un e-mail ou un téléphone : au moins l’un des deux. Un client déjà présent dans l’agence avec
+        le même e-mail ou le même téléphone est refusé.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Client" }
+            example:
+              first_name: Marie
+              last_name: Dupont
+              email: marie@example.com
+              phone: "+33600000000"
+              budget_min: 300000
+              budget_max: 450000
+              locations: [Paris 11e]
+              min_rooms: 3
+      responses:
+        "201": { $ref: "#/components/responses/Fiche" }
+        "400": { $ref: "#/components/responses/Refus" }
+        "401": { $ref: "#/components/responses/CleInvalide" }
+        "413": { $ref: "#/components/responses/TropVolumineux" }
+        "503": { $ref: "#/components/responses/Indisponible" }
+  /api/agency/v1/clients/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [Clients]
+      operationId: getClient
+      summary: Lire un client
+      responses:
+        "200": { $ref: "#/components/responses/Fiche" }
+        "401": { $ref: "#/components/responses/CleInvalide" }
+        "404": { $ref: "#/components/responses/Introuvable" }
+        "500": { $ref: "#/components/responses/LectureImpossible" }
+        "503": { $ref: "#/components/responses/Indisponible" }
+    patch:
+      tags: [Clients]
+      operationId: updateClient
+      summary: Modifier un client
+      description: Seuls les champs fournis changent. `null` efface une valeur.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/Client"
+                - type: object
+                  properties:
+                    status: { type: string, enum: [active, inactive] }
+      responses:
+        "200": { $ref: "#/components/responses/Fiche" }
+        "400": { $ref: "#/components/responses/Refus" }
+        "401": { $ref: "#/components/responses/CleInvalide" }
+        "404": { $ref: "#/components/responses/Introuvable" }
+        "413": { $ref: "#/components/responses/TropVolumineux" }
+        "503": { $ref: "#/components/responses/Indisponible" }
+
+  /api/agency/v1/search-criteria:
+    get:
+      tags: [Critères de recherche]
+      operationId: listSearchCriteria
+      summary: Lister les critères de recherche des clients
+      parameters: [{ $ref: "#/components/parameters/Limit" }]
+      responses:
+        "200": { $ref: "#/components/responses/Liste" }
+        "401": { $ref: "#/components/responses/CleInvalide" }
+        "500": { $ref: "#/components/responses/LectureImpossible" }
+        "503": { $ref: "#/components/responses/Indisponible" }
+    post:
+      tags: [Critères de recherche]
+      operationId: setSearchCriteria
+      summary: Enregistrer les critères d’un client
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - type: object
+                  required: [client_id]
+                  properties:
+                    client_id: { type: integer }
+                - $ref: "#/components/schemas/Criteres"
+      responses:
+        "201": { $ref: "#/components/responses/Fiche" }
+        "400": { $ref: "#/components/responses/Refus" }
+        "401": { $ref: "#/components/responses/CleInvalide" }
+        "413": { $ref: "#/components/responses/TropVolumineux" }
+        "503": { $ref: "#/components/responses/Indisponible" }
+  /api/agency/v1/search-criteria/{client_id}:
+    parameters:
+      - name: client_id
+        in: path
+        required: true
+        description: Identifiant du client.
+        schema: { type: integer }
+    get:
+      tags: [Critères de recherche]
+      operationId: getSearchCriteria
+      summary: Lire les critères d’un client
+      responses:
+        "200": { $ref: "#/components/responses/Fiche" }
+        "401": { $ref: "#/components/responses/CleInvalide" }
+        "404": { $ref: "#/components/responses/Introuvable" }
+        "500": { $ref: "#/components/responses/LectureImpossible" }
+        "503": { $ref: "#/components/responses/Indisponible" }
+    patch:
+      tags: [Critères de recherche]
+      operationId: updateSearchCriteria
+      summary: Modifier les critères d’un client
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Criteres" }
+            example: { budget_max: 480000, has_balcony: true }
+      responses:
+        "200": { $ref: "#/components/responses/Fiche" }
+        "400": { $ref: "#/components/responses/Refus" }
+        "401": { $ref: "#/components/responses/CleInvalide" }
+        "404": { $ref: "#/components/responses/Introuvable" }
+        "413": { $ref: "#/components/responses/TropVolumineux" }
+        "503": { $ref: "#/components/responses/Indisponible" }
+
+  /api/agency/v1/orders:
+    get:
+      tags: [Demandes]
+      operationId: listOrders
+      summary: Lister les demandes
+      parameters: [{ $ref: "#/components/parameters/Limit" }]
+      responses:
+        "200": { $ref: "#/components/responses/Liste" }
+        "401": { $ref: "#/components/responses/CleInvalide" }
+        "500": { $ref: "#/components/responses/LectureImpossible" }
+        "503": { $ref: "#/components/responses/Indisponible" }
+    post:
+      tags: [Demandes]
+      operationId: createOrder
+      summary: Créer une demande
+      description: |
+        Une demande, c’est un bien de l’agence présenté à un client. Une seule par bien et par client.
+        Rien n’est envoyé au client ; la demande apparaît dans son espace client.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [property_id, client_id]
+              properties:
+                property_id: { type: integer }
+                client_id: { type: integer }
+                status: { $ref: "#/components/schemas/StatutDemande" }
+            example: { property_id: 123, client_id: 456 }
+      responses:
+        "201": { $ref: "#/components/responses/Fiche" }
+        "400": { $ref: "#/components/responses/Refus" }
+        "401": { $ref: "#/components/responses/CleInvalide" }
+        "413": { $ref: "#/components/responses/TropVolumineux" }
+        "503": { $ref: "#/components/responses/Indisponible" }
+  /api/agency/v1/orders/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [Demandes]
+      operationId: getOrder
+      summary: Lire une demande
+      description: |
+        La fiche contient `access_token`, le code court de la demande. Seul, il n’ouvre rien : la page
+        d’une demande, dans l’espace client, exige que le client soit connecté. Ne le publiez pas
+        pour autant.
+      responses:
+        "200": { $ref: "#/components/responses/Fiche" }
+        "401": { $ref: "#/components/responses/CleInvalide" }
+        "404": { $ref: "#/components/responses/Introuvable" }
+        "500": { $ref: "#/components/responses/LectureImpossible" }
+        "503": { $ref: "#/components/responses/Indisponible" }
+    patch:
+      tags: [Demandes]
+      operationId: updateOrder
+      summary: Modifier le statut ou les notes d’une demande
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { $ref: "#/components/schemas/StatutDemande" }
+                notes: { type: [string, "null"], maxLength: 20000 }
+            example: { status: visit_scheduled }
+      responses:
+        "200": { $ref: "#/components/responses/Fiche" }
+        "400": { $ref: "#/components/responses/Refus" }
+        "401": { $ref: "#/components/responses/CleInvalide" }
+        "404": { $ref: "#/components/responses/Introuvable" }
+        "413": { $ref: "#/components/responses/TropVolumineux" }
+        "503": { $ref: "#/components/responses/Indisponible" }
+
+  /api/agency/v1/order-events:
+    get:
+      tags: [Événements d’une demande]
+      operationId: listOrderEvents
+      summary: Lister les événements des demandes
+      parameters: [{ $ref: "#/components/parameters/Limit" }]
+      responses:
+        "200": { $ref: "#/components/responses/Liste" }
+        "401": { $ref: "#/components/responses/CleInvalide" }
+        "500": { $ref: "#/components/responses/LectureImpossible" }
+        "503": { $ref: "#/components/responses/Indisponible" }
+    post:
+      tags: [Événements d’une demande]
+      operationId: createOrderEvent
+      summary: Ajouter une note, une tâche ou une visite à une demande
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - type: object
+                  required: [order_id, type]
+                  properties:
+                    order_id: { type: integer }
+                - $ref: "#/components/schemas/EvenementDemande"
+            example:
+              order_id: 789
+              type: visit
+              event_date: "2027-01-14"
+              event_time: "14:30"
+              description: Visite avec Marie Dupont
+      responses:
+        "201": { $ref: "#/components/responses/Fiche" }
+        "400": { $ref: "#/components/responses/Refus" }
+        "401": { $ref: "#/components/responses/CleInvalide" }
+        "413": { $ref: "#/components/responses/TropVolumineux" }
+        "503": { $ref: "#/components/responses/Indisponible" }
+  /api/agency/v1/order-events/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [Événements d’une demande]
+      operationId: getOrderEvent
+      summary: Lire un événement de demande
+      responses:
+        "200": { $ref: "#/components/responses/Fiche" }
+        "401": { $ref: "#/components/responses/CleInvalide" }
+        "404": { $ref: "#/components/responses/Introuvable" }
+        "500": { $ref: "#/components/responses/LectureImpossible" }
+        "503": { $ref: "#/components/responses/Indisponible" }
+    patch:
+      tags: [Événements d’une demande]
+      operationId: updateOrderEvent
+      summary: Modifier une note, une tâche ou une visite
+      description: Les événements écrits par Nomad (envois, consultations, offres, signatures) ne se modifient pas.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EvenementDemande" }
+            example: { status: completed }
+      responses:
+        "200": { $ref: "#/components/responses/Fiche" }
+        "400": { $ref: "#/components/responses/Refus" }
+        "401": { $ref: "#/components/responses/CleInvalide" }
+        "404": { $ref: "#/components/responses/Introuvable" }
+        "413": { $ref: "#/components/responses/TropVolumineux" }
+        "503": { $ref: "#/components/responses/Indisponible" }
+
+  /api/agency/v1/property-events:
+    get:
+      tags: [Événements d’un bien]
+      operationId: listPropertyEvents
+      summary: Lister les événements des biens
+      parameters: [{ $ref: "#/components/parameters/Limit" }]
+      responses:
+        "200": { $ref: "#/components/responses/Liste" }
+        "401": { $ref: "#/components/responses/CleInvalide" }
+        "500": { $ref: "#/components/responses/LectureImpossible" }
+        "503": { $ref: "#/components/responses/Indisponible" }
+    post:
+      tags: [Événements d’un bien]
+      operationId: createPropertyEvent
+      summary: Ajouter une note, une tâche ou une visite à un bien
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - type: object
+                  required: [property_id, type]
+                  properties:
+                    property_id: { type: integer }
+                - $ref: "#/components/schemas/EvenementBien"
+            example:
+              property_id: 123
+              type: task
+              event_date: "2027-01-12"
+              event_time: "10:00"
+              description: Refaire les photos
+      responses:
+        "201": { $ref: "#/components/responses/Fiche" }
+        "400": { $ref: "#/components/responses/Refus" }
+        "401": { $ref: "#/components/responses/CleInvalide" }
+        "413": { $ref: "#/components/responses/TropVolumineux" }
+        "503": { $ref: "#/components/responses/Indisponible" }
+  /api/agency/v1/property-events/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [Événements d’un bien]
+      operationId: getPropertyEvent
+      summary: Lire un événement de bien
+      responses:
+        "200": { $ref: "#/components/responses/Fiche" }
+        "401": { $ref: "#/components/responses/CleInvalide" }
+        "404": { $ref: "#/components/responses/Introuvable" }
+        "500": { $ref: "#/components/responses/LectureImpossible" }
+        "503": { $ref: "#/components/responses/Indisponible" }
+    patch:
+      tags: [Événements d’un bien]
+      operationId: updatePropertyEvent
+      summary: Modifier une note, une tâche ou une visite
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EvenementBien" }
+            example: { status: completed }
+      responses:
+        "200": { $ref: "#/components/responses/Fiche" }
+        "400": { $ref: "#/components/responses/Refus" }
+        "401": { $ref: "#/components/responses/CleInvalide" }
+        "404": { $ref: "#/components/responses/Introuvable" }
+        "413": { $ref: "#/components/responses/TropVolumineux" }
+        "503": { $ref: "#/components/responses/Indisponible" }
+
+security:
+  - cleAgence: []
+  - cleAgenceEnTete: []
+
+components:
+  securitySchemes:
+    cleAgence:
+      type: http
+      scheme: bearer
+      description: "Clé de l’agence : `Authorization: Bearer nomad_ag_…`. Elle se crée dans Nomad, Paramètres → Agence → API de gestion."
+    cleAgenceEnTete:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: La même clé, dans l’en-tête `X-API-Key`.
+
+  parameters:
+    Agence:
+      name: agence
+      in: path
+      required: true
+      description: "Nom de l’agence dans l’adresse de son site sur nomad.immo : `nom-de-votre-agence` pour `https://nomad.immo/agencies/nom-de-votre-agence`."
+      schema: { type: string }
+    Reference:
+      name: reference
+      in: path
+      required: true
+      description: "Référence du bien. Texte libre (espaces, accents) : à encoder dans l’adresse."
+      schema: { type: string }
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    Limit:
+      name: limit
+      in: query
+      description: Nombre d’éléments, de 1 à 100. Il n’y a ni page suivante ni filtre.
+      schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+
+  responses:
+    Liste:
+      description: Les fiches, des dernières modifiées aux plus anciennes. Les événements sont triés par date d’événement, de la plus tardive à la plus ancienne.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data:
+                type: array
+                items: { $ref: "#/components/schemas/Fiche" }
+    Fiche:
+      description: La fiche entière, telle que Nomad l’enregistre.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data: { $ref: "#/components/schemas/Fiche" }
+    Refus:
+      description: JSON invalide, champ manquant, valeur refusée, doublon, ou fiche liée absente de l’agence. Le message nomme le champ ou la règle. Une valeur que la base refuse (un prix à virgule) donne un message technique.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Erreur" }
+          example: { error: Le prix est obligatoire. }
+    CleInvalide:
+      description: Clé absente, inconnue ou révoquée.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Erreur" }
+          example: { error: Clé API invalide ou révoquée. }
+    Introuvable:
+      description: Fiche absente de cette agence. Une fiche d’une autre agence est traitée comme absente.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Erreur" }
+          example: { error: Ressource introuvable dans cette agence. }
+    TropVolumineux:
+      description: Corps de plus de 1 Mo.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Erreur" }
+          example: { error: Requête trop volumineuse. }
+    LectureImpossible:
+      description: Lecture impossible pour l’instant. Réessayez.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Erreur" }
+          example: { error: Impossible de consulter cette ressource. }
+    Indisponible:
+      description: Le contrôle de la clé est impossible pour l’instant. Réessayez.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Erreur" }
+          example: { error: Service API temporairement indisponible. }
+    AgenceIntrouvable:
+      description: Agence introuvable.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Erreur" }
+          example: { error: Agence introuvable }
+
+  schemas:
+    Erreur:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string, description: Message en français. }
+
+    Fiche:
+      type: object
+      description: |
+        Une fiche de Nomad : les champs décrits pour sa ressource, plus des champs de suivi
+        (`id`, `created_at`, `updated_at`…).
+      properties:
+        id: { type: integer }
+      additionalProperties: true
+
+    Nombre:
+      description: Un nombre, écrit en nombre ou en texte (`450000` ou `"450000"`).
+      type: [number, string]
+
+    AgencePublique:
+      type: object
+      properties:
+        name: { type: string }
+        slug: { type: string }
+
+    Membre:
+      type: object
+      properties:
+        name: { type: string, description: Prénom et nom. }
+        role: { type: string, description: Fonction du membre. }
+        phone: { type: [string, "null"] }
+        email: { type: [string, "null"] }
+        photo:
+          type: [string, "null"]
+          description: Adresse de la photo. Elle peut changer ou expirer (une heure pour certaines) ; à relire par l’API à chaque affichage.
+        languages:
+          type: array
+          items: { type: string }
+          description: Langues parlées, en codes (`fr`, `en`…).
+
+    DemandeDeContact:
+      type: object
+      required: [message]
+      description: "`email` ou `phone` : au moins l’un des deux."
+      properties:
+        firstName: { type: string, maxLength: 120 }
+        lastName: { type: string, maxLength: 120 }
+        email: { type: string, maxLength: 320, description: "Le format n’est pas contrôlé." }
+        phone: { type: string, maxLength: 30, description: "De préférence au format international (`+33600000000`)." }
+        message: { type: string, maxLength: 5000 }
+
+    ElementDeBien:
+      type: object
+      properties:
+        type: { type: [string, "null"] }
+        surface: { type: [number, string, "null"] }
+        orientation: { type: [string, "null"] }
+        description: { type: [string, "null"] }
+
+    BienPublie:
+      type: object
+      description: Les champs publics d’un bien. Un champ sans valeur vaut `null`, une liste sans élément vaut `[]`, un booléen non renseigné vaut `false`. Les prix et les surfaces peuvent arriver en texte.
+      properties:
+        reference: { type: string }
+        title: { type: [string, "null"] }
+        type:
+          oneOf: [{ $ref: "#/components/schemas/TypeDeBien" }, { type: "null" }]
+        type_other: { type: [string, "null"] }
+        transaction_type:
+          oneOf: [{ $ref: "#/components/schemas/TypeDeTransaction" }, { type: "null" }]
+        city: { type: [string, "null"] }
+        postal_code: { type: [string, "null"] }
+        locations: { type: array, items: { type: string } }
+        tags: { type: array, items: { type: string } }
+        price:
+          type: [number, string, "null"]
+          description: "Prix affiché en euros : prix de vente (honoraires compris quand ils sont à la charge de l’acquéreur), loyer mensuel charges comprises pour une `location`, tarif par semaine pour une `location_courte`, bouquet pour un `viager`."
+        price_estimated: { type: [number, string, "null"] }
+        price_initial: { type: [number, string, "null"] }
+        price_detail:
+          type: object
+          properties:
+            commission_value: { type: [number, string, "null"] }
+            commission_type: { type: string, enum: [percentage, absolute], description: "`percentage` par défaut, même sans honoraires saisis." }
+            monthly_annuity: { type: [number, string, "null"], description: "Rente mensuelle d’un viager." }
+            reference_price: { type: [number, string, "null"] }
+            security_deposit_months: { type: [number, string, "null"] }
+            additional_fees:
+              type: array
+              description: Frais annexes d’une location courte.
+              items:
+                type: object
+                properties:
+                  id: { type: string }
+                  required: { type: boolean }
+                  type: { type: string }
+                  custom_type: { type: string }
+                  frequency: { type: string, enum: [weekly, per_stay, per_person, per_person_weekly] }
+                  price: { type: number }
+        commission_payable_by: { type: [string, "null"], enum: [seller, buyer, null] }
+        rooms: { type: [number, string, "null"] }
+        bedrooms: { type: [number, string, "null"] }
+        bathrooms: { type: [number, string, "null"] }
+        living_area: { type: [number, string, "null"] }
+        carrez_area: { type: [number, string, "null"] }
+        total_area: { type: [number, string, "null"], description: "Surface en m², parfois renvoyée en texte." }
+        land_area: { type: [number, string, "null"] }
+        ground_area: { type: [number, string, "null"] }
+        floor: { type: [number, string, "null"] }
+        total_floors: { type: [number, string, "null"] }
+        has_elevator: { type: boolean }
+        copropriete: { type: boolean }
+        is_rented: { type: boolean }
+        destination_habitation: { type: boolean }
+        destination_commercialite: { type: boolean }
+        destination_profession_liberale_autorisee: { type: boolean }
+        commercialization_duration:
+          type: [string, "null"]
+          enum: [fast, medium, slow, null]
+          description: "Durée de commercialisation estimée : rapide, 2 à 6 mois, longue."
+        outdoor_space: { type: array, items: {}, description: "Extérieurs du bien (balcon, terrasse, jardin)." }
+        outdoor_space_description: { type: array, items: {}, description: "Détail des extérieurs." }
+        parkings: { type: array, items: { $ref: "#/components/schemas/ElementDeBien" } }
+        cellars: { type: array, items: { $ref: "#/components/schemas/ElementDeBien" } }
+        service_rooms: { type: array, items: { $ref: "#/components/schemas/ElementDeBien" } }
+        room_descriptions: { type: array, items: { $ref: "#/components/schemas/ElementDeBien" } }
+        has_renovations: { type: boolean }
+        renovations_description: { type: [string, "null"] }
+        has_lots_modification: { type: boolean }
+        has_destination_change: { type: boolean }
+        legal_energy:
+          type: object
+          properties:
+            dpe_class: { type: [string, "null"] }
+            dpe_emission_class: { type: [string, "null"] }
+            dpe_consumption: { type: [number, string, "null"] }
+            dpe_emission: { type: [number, string, "null"] }
+            energy_expenses_min: { type: [number, string, "null"] }
+            energy_expenses_max: { type: [number, string, "null"] }
+            heating_type: { type: [string, "null"] }
+            hot_water_type: { type: [string, "null"] }
+            orientation: { type: [string, "null"] }
+            ceiling_height: { type: [number, string, "null"] }
+            charges_amount: { type: [number, string, "null"] }
+            charges_period: { type: [string, "null"] }
+            property_tax: { type: [number, string, "null"] }
+            is_dpe_exempt: { type: boolean }
+        description: { type: [string, "null"] }
+        images:
+          type: array
+          items: { type: string, format: uri }
+          description: Adresses des photos, dans l’ordre de la fiche.
+        urls:
+          type: object
+          properties:
+            nomad: { type: string, format: uri, description: La page du bien sur nomad.immo. }
+            personnalisee:
+              type: [string, "null"]
+              description: La page du bien sur le domaine de l’agence, ou `null`.
+
+    TypeDeBien:
+      type: string
+      enum: [Appartement, Maison, Terrain, Commerce, Bureaux, Immeuble, Parking, Bateau, Hôtel particulier, Autre]
+
+    TypeDeTransaction:
+      type: string
+      enum: [vente, location, location_courte, programme_neuf, viager]
+
+    Bien:
+      type: object
+      description: |
+        Les champs d’un bien acceptés par l’API de gestion. Un champ inconnu est ignoré.
+
+        `status`, `mandate_type` et `advertising_type` sont des textes libres, que l’API ne compare à
+        aucune liste : écrivez la valeur à la lettre.
+      properties:
+        reference: { type: string, maxLength: 100, description: "Référence du bien, unique dans tout Nomad, toutes agences confondues." }
+        type: { $ref: "#/components/schemas/TypeDeBien" }
+        type_other: { type: string, description: "Type en clair, obligatoire si `type` vaut `Autre`." }
+        transaction_type: { $ref: "#/components/schemas/TypeDeTransaction" }
+        address: { type: string }
+        postal_code: { type: string }
+        city: { type: string }
+        price: { $ref: "#/components/schemas/Nombre", description: "Nombre entier strictement positif, sans centimes." }
+        min_budget: { $ref: "#/components/schemas/Nombre", description: "Prix minimum, nombre entier." }
+        commission:
+          $ref: "#/components/schemas/Nombre"
+          description: "Honoraires, strictement positifs. En modification, réécrit tout `price_detail` : envoyez `commission_type` avec."
+        commission_type: { type: string, enum: [percentage, absolute], default: percentage, description: "Envoyé seul, il ne change rien." }
+        commission_payable_by: { type: string, enum: [seller, buyer], default: seller }
+        total_area: { $ref: "#/components/schemas/Nombre" }
+        living_area: { $ref: "#/components/schemas/Nombre" }
+        rooms: { $ref: "#/components/schemas/Nombre" }
+        bedrooms: { $ref: "#/components/schemas/Nombre" }
+        bathrooms: { $ref: "#/components/schemas/Nombre" }
+        shower_rooms: { $ref: "#/components/schemas/Nombre" }
+        floor: { $ref: "#/components/schemas/Nombre", description: "0 pour le rez-de-chaussée, pas de valeur négative." }
+        total_floors: { $ref: "#/components/schemas/Nombre" }
+        has_elevator: { type: boolean }
+        is_rented: { type: boolean }
+        copropriete: { type: boolean }
+        mandate_type:
+          type: string
+          maxLength: 255
+          description: "Texte libre. Valeurs de Nomad, à écrire exactement : `Prise d'information simple` (apostrophe droite), `Mandat simple`, `Mandat exclusif`, `Mandat semi-exclusif`, `Délégation de mandat`."
+          examples: [Mandat simple]
+        status:
+          type: string
+          maxLength: 100
+          default: Nouveau
+          description: "Texte libre. Valeurs de Nomad : `Nouveau`, `Prospection`, `En vente`, `Présentation aux clients`, `Mandat simple`, `Mandat exclusif`, `Intercabinet`, `Sous-offre`, `Sous-compromis`, `À louer`, `En location`, `Vendu`, `Archivé`."
+          examples: [En vente]
+        designation: { type: string, maxLength: 20000 }
+        description: { type: string, maxLength: 20000 }
+        special_clauses: { type: string, maxLength: 20000 }
+        advertising_type: { type: string, maxLength: 255, default: libre, description: "Texte libre." }
+        locations: { type: array, items: { type: string }, description: "Remplacée en entier à la modification." }
+        spec: { type: object, additionalProperties: true, description: "Remplacé en entier à la modification." }
+        images:
+          type: array
+          items: { type: string }
+          description: "Adresses des photos. À la modification, la liste envoyée remplace les photos du bien : ne la renvoyez pas. Les photos se déposent dans Nomad."
+        price_detail:
+          type: object
+          additionalProperties: true
+          description: "Détail des honoraires et des frais, remplacé en entier. En lecture, il porte `commission_value` et `commission_type`."
+
+    BienACreer:
+      description: |
+        `min_budget` est obligatoire sauf pour une location (`location`, `location_courte`) ou un
+        viager ; `commission` sauf pour une location ; `type_other` si `type` vaut `Autre`.
+      allOf:
+        - $ref: "#/components/schemas/Bien"
+        - type: object
+          required: [reference, type, address, postal_code, city, price, total_area, rooms, copropriete, mandate_type]
+
+    Criteres:
+      type: object
+      description: |
+        `null` efface une valeur. Quand un minimum et un maximum sont envoyés ensemble (budget, pièces,
+        surface), le minimum ne dépasse pas le maximum. À la lecture, `property_type_wanted` revient en
+        texte JSON, et `min_rooms`, `max_rooms`, `min_area`, `max_area` en texte.
+      properties:
+        budget_min: { type: [number, string, "null"], description: "Nombre entier." }
+        budget_max: { type: [number, string, "null"], description: "Nombre entier." }
+        locations: { type: array, items: { type: string } }
+        preferred_areas: { type: array, items: { type: string } }
+        property_type_wanted: { type: array, items: { type: string } }
+        min_rooms: { type: [number, string, "null"] }
+        max_rooms: { type: [number, string, "null"] }
+        min_bedrooms: { type: [number, string, "null"] }
+        min_area: { type: [number, string, "null"] }
+        max_area: { type: [number, string, "null"] }
+        has_elevator: { type: [boolean, "null"] }
+        has_parking: { type: [boolean, "null"] }
+        has_balcony: { type: [boolean, "null"] }
+        has_terrace: { type: [boolean, "null"] }
+        has_garden: { type: [boolean, "null"] }
+        requirements: { type: [string, "null"], maxLength: 10000 }
+        tags: { type: array, items: { type: string } }
+
+    Client:
+      description: |
+        Les coordonnées s’envoient à plat ou dans un objet `client_user`, pas les deux : si `client_user`
+        est présent, les champs à plat sont ignorés. Une lecture les renvoie dans `client_user`, avec
+        `id`, le compte Nomad du client, que l’API refuse en écriture.
+      allOf:
+        - type: object
+          properties:
+            first_name: { type: string }
+            last_name: { type: string }
+            email: { type: [string, "null"], format: email }
+            phone: { type: [string, "null"], description: "Téléphone international avec indicatif, par exemple `+33600000000`." }
+            gender: { type: [string, "null"], maxLength: 20, description: "`M.` ou `Mme`. La valeur n’est pas contrôlée." }
+            address: { type: [string, "null"] }
+            profession: { type: [string, "null"] }
+            birth_date: { type: [string, "null"], maxLength: 10, description: "`AAAA-MM-JJ`. La valeur n’est pas contrôlée." }
+            contact_type:
+              type: string
+              description: "`Particulier`, `Professionnel`, `Marchand de bien`, `Foncière` ou `Promoteur`. Une autre valeur est enregistrée telle quelle."
+            status:
+              type: string
+              enum: [active, inactive]
+              description: "En modification seulement."
+            communication_preference:
+              type: array
+              items: { type: string, enum: [email, whatsapp, telephone] }
+            imessage: { type: [boolean, "null"] }
+        - $ref: "#/components/schemas/Criteres"
+
+    StatutDemande:
+      type: string
+      default: new
+      description: |
+        Les douze premiers codes sont ceux de Nomad. Les sept derniers sont d’anciens codes, encore
+        acceptés et renvoyés en lecture : ne les écrivez pas.
+      enum:
+        - new
+        - presented
+        - consulted
+        - visit_to_organize
+        - visit_scheduled
+        - visited
+        - interested
+        - offer_in_progress
+        - offer_accepted
+        - completed
+        - not_interested
+        - intercabinet
+        - incorrect_phone
+        - wa_sent
+        - contact_taken
+        - pending
+        - confirmed
+        - cancelled
+        - in_progress
+
+    EvenementDemande:
+      type: object
+      properties:
+        type: { type: string, enum: [note, task, visit] }
+        event_date: { type: string, format: date, description: "Obligatoire pour une tâche ou une visite." }
+        event_time: { type: string, example: "14:30", description: "Heure de Paris. Obligatoire pour une tâche ou une visite." }
+        description: { type: string, maxLength: 20000 }
+        status:
+          type: string
+          enum: [pending, completed, cancelled]
+          description: "En lecture, une tâche ou une visite créée dans Nomad porte `scheduled`, refusé en écriture."
+
+    EvenementBien:
+      type: object
+      properties:
+        type: { type: string, enum: [note, task, visit] }
+        client_id:
+          type: integer
+          description: "Propriétaire du bien : un client déjà inscrit dans les contacts du bien. Obligatoire pour une visite, à la création comme à la modification."
+        event_date: { type: string, format: date, description: "Obligatoire pour une tâche ou une visite." }
+        event_time: { type: string, example: "10:00", description: "Heure de Paris. Obligatoire pour une tâche ou une visite." }
+        description: { type: string, maxLength: 20000 }
+        status: { type: string, enum: [scheduled, completed, cancelled] }
